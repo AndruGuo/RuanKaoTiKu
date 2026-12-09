@@ -9,7 +9,7 @@
 
 | 软件/插件 | 作用 | 链接 |
 |---|---|---|
-| **Obsidian** | 笔记软件（免费，手机/电脑全平台） | https://obsidian.md |
+| **Obsidian** | 笔记软件（免费，手机/电脑全平台） | https://github.com/obsidianmd/obsidian-releases/releases |
 | **CQuiz 插件** | 把 Markdown 题目变成交互式考试（内置在本库 `.obsidian/plugins/cquiz/`，无需另装） | https://github.com/carbon-softlab/CQuiz |
 
 ## 怎么开始刷题？
