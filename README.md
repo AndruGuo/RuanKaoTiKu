@@ -1,15 +1,45 @@
 # RuanKaoTiKu 软考刷题库
 
-Obsidian 题库仓库，配合 [CQuiz](https://github.com/carbon-softlab/CQuiz) 插件在 Obsidian 内刷题（判分、复习、间隔重复、统计面板）。
+**软考·软件设计师（中级）** 868 道历年真题刷题库，用 **Obsidian + CQuiz 插件**在手机/电脑上交互式刷题：点选作答、自动判分、错题复习、间隔重复、统计面板。
 
-## 用法
-1. 克隆/下载本仓库，用 Obsidian 打开 `RuanKaoTiKu` 文件夹作为库
-2. 设置 → 第三方插件 → 启用 CQuiz
-3. 打开任一题库笔记，进入含 ```cquiz 代码块的页面，点 Start Quiz 开始刷题
+## 需要什么软件？
 
-## 目录
+| 软件/插件 | 作用 | 链接 |
+|---|---|---|
+| **Obsidian** | 笔记软件（免费，手机/电脑全平台） | https://obsidian.md |
+| **CQuiz 插件** | 把 Markdown 题目变成交互式考试（内置在本库 `.obsidian/plugins/cquiz/`，无需另装） | https://github.com/carbon-softlab/CQuiz |
 
-`题库/` 下 15 个知识域文件（CQuiz checkbox 格式，共 868 题）：
+## 怎么开始刷题？
+
+1. **获取本库**：手机/电脑克隆本仓库（或 Code → Download ZIP 解压）
+2. **打开**：Obsidian → 「打开本地仓库作为库」→ 选 `RuanKaoTiKu` 文件夹
+3. **启用插件**：设置 → 第三方插件 → 关闭安全模式 → 启用 **CQuiz**
+4. **开刷**：打开 `题库/` 下任一文件，进入页面里的 `cquiz` 代码块渲染区，点 **Start Quiz**
+   - 每题点选答案 → 提交 → 自动判分
+   - 答错/提交后展开 `[!NOTE]` 看【考点 + 详解】
+   - 插件侧栏的 **Review** 页签 = 错题本；**Stats** = 正确率统计面板
+
+## 常用玩法（cquiz 代码块参数）
+
+每个题库文件已内置一键开卷块，也可以自己新建组合卷，例如：
+
+````markdown
+```cquiz
+@name= 综合模拟卷（随机 40 题）
+@SetAll= (题库)
+@Random= true
+@Limit= 40
+@Duration= 45m
+@PassMark= 32
+```
+````
+
+- `@SetAll= (题库)` — 载入整个题库文件夹；`@Set= (01_计算机系统基础, 03_数据结构)` 可指定几个文件
+- `@Random / @Limit / @Duration` — 随机出题、限题数、限时
+- `@Repetition= 5` — 开启 SM-2 间隔重复，错题自动安排复习
+- 完整参数见 [CQuiz 官方文档](https://github.com/carbon-softlab/CQuiz#block-api-reference)
+
+## 题库目录（15 知识域 · 868 题）
 
 | 文件 | 知识域 | 题量 |
 |---|---|---|
@@ -29,4 +59,20 @@ Obsidian 题库仓库，配合 [CQuiz](https://github.com/carbon-softlab/CQuiz) 
 | [题库/14_知识产权与标准化.md](题库/14_知识产权与标准化.md) | 知识产权与标准化 | 50 |
 | [题库/15_数学与专业英语.md](题库/15_数学与专业英语.md) | 数学与专业英语 | 16 |
 
-合计 **868 题**，全部转换成功。
+## 题目格式说明
+
+标准 Markdown checkbox，正确项标 `[x]`，解析在每题下方 NOTE 块（刷题时提交后展示）：
+
+```markdown
+1. [ ] 题干
+    1. [ ] 选项A
+    2. [x] 选项B
+    3. [ ] 选项C
+    4. [ ] 选项D
+> [!NOTE] 【考点】xxx ｜【详解】正确项原理 + 干扰项点评 + 知识点小结
+```
+
+## 相关资料
+
+- 配套资料仓库（真题原文 PDF/截图版/精校版/按知识点重组）：https://github.com/AndruGuo/ruankao-materials
+- 题目来源：软件设计师历年真题（2020–2024），解析经网络查证整理
