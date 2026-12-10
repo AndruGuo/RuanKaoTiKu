@@ -132,10 +132,6 @@ RuanKaoTiKu/
 
 完整参数见 [CQuiz 文档](https://github.com/carbon-softlab/CQuiz#block-api-reference)。
 
-## 📦 资料仓库
-
-考试大纲、官方教材 PDF、教程正文 12 章 OCR 全文等资料在：**[ruankao-materials](https://github.com/AndruGuo/ruankao-materials)**
-
 ## 📝 题目格式
 
 ```markdown
@@ -166,6 +162,6 @@ RuanKaoTiKu/
 1. **结构**：顶级项仅 README.md、开始刷题.md、题库/ 三个
 2. **格式**：严格按上方题目格式——`N. [ ]` 题干 + 缩进 4 空格选项 1.-4. + 唯一 `[x]` + 单行 `> [!NOTE]`【考点】｜【详解】；缺失详解视为不合格
 3. **增题**：按知识域归位对应文件，题号接续连续；难度易→中→难排序
-4. **答案**：必须查证（教程正文在配套仓库 AndruGuo/ruankao-materials）；回忆版答案标注「待官方确认」
+4. **答案**：必须查证（用 web_search 查证）；回忆版答案标注「待官方确认」
 5. **版权**：原创表述，与教材/源站连续 15 字不得雷同；术语、标准编号、公式、代码片段不算
-6. **禁止**：修改 .obsidian/ 配置；在 README 添加资料仓库以外的外链；改动题号连续性
+6. **禁止**：修改 .obsidian/ 配置；改动题号连续性
