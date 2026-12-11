@@ -21,7 +21,7 @@ import re, glob, sys, os
 repo = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(repo)
 
-AI_NEW = {'16','17','18','19','20','21','24','25','26'}
+AI_NEW = {'29','16','17','18','19','20','21','24','25','26'}
 MOCK = {'22','27','28'}
 
 def source_of(path):
