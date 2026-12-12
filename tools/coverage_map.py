@@ -3,7 +3,7 @@
 
 把《题库/覆盖对照表.md》的重算逻辑固化为可复跑脚本：
   - 词表：《软件设计师考试大纲（2018 审定版）》85 个叶子条目（内置词表，含同义词扩展）；
-  - 匹配口径：题干全文 ＋ NOTE【考点】字段做关键词子串匹配，一题可命中多条目；
+  - 匹配口径：题干（题目块首行）＋ NOTE【考点】字段做关键词子串匹配，一题可命中多条目；
   - 覆盖分级：未覆盖=0、弱=1–4、基本=5–14、充分=≥15；
   - 输出：逐条目题量矩阵（对照表 v4 口径），并给出可测条目覆盖率。
 
@@ -128,14 +128,19 @@ def grade(n):
 
 if __name__ == '__main__':
     hits, total = map_coverage()
-    print(f'扫描选择题 {total} 题（题干全文 + NOTE【考点】匹配口径）\n')
+    print(f'扫描选择题 {total} 题（题干首行 + NOTE【考点】匹配口径）\n')
     print(f'{"条目":<46}{"题量":>6}  覆盖程度  题号示例')
     covered = 0
+    qmapped = set()
     for entry in KEYWORDS:
         lst = hits.get(entry, [])
-        if lst: covered += 1
+        if lst:
+            covered += 1
+            qmapped.update(lst)
         sample = '、'.join(lst[:6]) + (f' …共{len(lst)}题' if len(lst) > 6 else '')
         print(f'{entry[:44]:<46}{len(lst):>6}  {grade(len(lst)):<8} {sample}')
     measurable = sum(1 for e in KEYWORDS if '英语' not in e)
+    qmapped_n = len({q for lst in hits.values() for q in lst})
     print(f'\n命中 {covered}/{len(KEYWORDS)} 条；可测条目 {measurable} 条中命中 {sum(1 for e in KEYWORDS if "英语" not in e and hits.get(e))} 条，'
           f'覆盖率 {sum(1 for e in KEYWORDS if "英语" not in e and hits.get(e))/measurable:.1%}')
+    print(f'题级覆盖：{qmapped_n}/{total} 题至少命中 1 条条目（未命中 {total-qmapped_n} 题，属关键词口径下的正常近似，以人工复核对照表为准）')
