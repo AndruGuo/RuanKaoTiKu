@@ -87,22 +87,33 @@ KEYWORDS = {
  '6.4 物联网': ['物联网','传感器网络','RFID','嵌入式联网','边缘计算'],
  '7.1 具有工程师所要求的英语阅读水平': [],  # 不可测（英语题考点在英文选项中）
  '7.2 理解本领域的英语术语': [],  # 不可测
- '下午1.1 结构化分析与设计（数据流图、E-R 图等）': ['数据流图补全','DFD 补全','分层数据流图','E-R 图设计','案例数据流图'],
- '下午1.2 数据库应用分析与设计（SQL、规范化等）': ['SQL 设计','数据库案例','规范化案例'],
- '下午2.1 面向对象分析与设计（UML 建模）': ['UML 案例','用例','类图案例','状态图案例'],
- '下午2.2 算法设计与实现（策略与伪代码）': ['算法案例','伪代码','策略案例'],
- '下午3.1 软件实现（Java/C++ 程序填空）': ['Java 程序','C++ 程序','程序填空','代码填空'],
- '下午4.1 软件测试与维护（测试用例设计）': ['测试用例设计','白盒案例','测试案例'],
- '下午5.1 系统评审与运行维护': ['评审案例','维护案例'],
- '下午6.1 项目管理（进度、成本、风险）': ['项目管理案例','关键路径案例','挣值案例'],
+ '下午1.1 结构化分析与设计（数据流图、E-R 图等）': ['数据流图','DFD','E-R','实体联系','分层','数据存储','数据平衡','父图','顶层图'],
+ '下午1.2 数据库应用分析与设计（SQL、规范化等）': ['E-R 模型','关系模式','SQL','范式','候选键','主码','外码','数据库设计','关系代数','函数依赖','SELECT'],
+ '下午2.1 面向对象分析与设计（UML 建模）': ['用例图','用例描述','类图','状态图','序列图','活动图','UML','设计模式','继承','多态'],
+ '下午2.2 算法设计与实现（策略与伪代码）': ['算法','伪代码','策略','时间复杂度','空间复杂度','动态规划','贪心','分治','回溯','递归'],
+ '下午3.1 软件实现（Java/C++ 程序填空）': ['Java','C++','程序填空','填空','virtual','abstract','接口定义','类定义','构造函数'],
+ '下午4.1 软件测试与维护（测试用例设计）': ['测试用例','白盒','黑盒','语句覆盖','判定覆盖','条件覆盖','路径覆盖','等价类','边界值'],
+ '下午5.1 系统评审与运行维护': ['评审','软件维护','维护手册','纠正性维护','适应性维护','完善性维护','预防性维护','可维护性','运行维护','维护案例'],
+ '下午6.1 项目管理（进度、成本、风险）': ['关键路径','挣值','项目管理','工期','成本估算','里程碑','甘特','赶工','预算','进度计划'],
 }
 
 def load_questions():
     """返回 [(file, qno, stem, kp)]；题干全文 + NOTE【考点】。"""
     qs = []
-    files = sorted(glob.glob('题库/[0-9][0-9]_*.md')) + sorted(glob.glob('题库/回忆版/*.md'))
+    files = (sorted(glob.glob('题库/[0-9][0-9]_*.md')) + sorted(glob.glob('题库/回忆版/*.md'))
+             + sorted(glob.glob('题库/下午案例/*.md')))
     for f in files:
         txt = open(f, encoding='utf-8').read()
+        if '/下午案例/' in f.replace(os.sep, '/'):
+            # 下午案例卷：以「### 第N题」或「## 试题N」为块单位，整题说明+问答文本参与匹配
+            blocks = [x for x in re.split(r'\n(?=(?:### 第\d+题)|(?:## 试题[一二三四五六]))', txt)
+                      if re.match(r'(?:### 第\d+题)|(?:## 试题[一二三四五六])', x)]
+            for i, b in enumerate(blocks, 1):
+                m = re.match(r'(?:### 第(\d+)题)|(?:## 试题([一二三四五六]))', b)
+                tag = m.group(1) or m.group(2)
+                title = b.split('\n')[0]
+                qs.append((f, f'{tag}', title + ' ' + b, ''))
+            continue
         for b in [x for x in re.split(r'\n(?=\d+\. \[)', txt) if re.match(r'\d+\. \[', x)]:
             qno = int(re.match(r'(\d+)\.', b).group(1))
             kp = re.search(r'【考点】([^｜]*)', b)
@@ -114,10 +125,27 @@ def map_coverage():
     hits = defaultdict(list)
     for f, qno, stem, kp in qs:
         text = stem + ' ' + kp
+        afternoon = '/下午案例/' in f.replace(os.sep, '/')
         for entry, kws in KEYWORDS.items():
+            if entry.startswith('下午') != afternoon:
+                continue  # 下午卷条目只计下午案例大题；上午条目不计下午案例块
             terms = kws or [t for t in re.split(r'[、，,（）/：: ]', entry) if len(t) >= 2]
             if any(t in text for t in terms):
-                hits[entry].append(f'{os.path.basename(f).split("_")[0].replace("回忆版_","回")}#{qno}')
+                base = os.path.basename(f)
+                if '/下午案例/' in f.replace(os.sep, '/'):
+                    short = {'2020年11月': '案例2020下', '2021年05月': '案例2021上', '2021年11月': '案例2021下',
+                             '2022年05月': '案例2022上', '2022年11月': '案例2022下', '2023年上半年': '案例2023上',
+                             '回忆版': '案例2024上-2026', '模拟案例_': '案例模拟一', '模拟案例二': '案例模拟二',
+                             '模拟案例三': '案例模拟三', '模拟案例四': '案例模拟四'}.get(base[:8] if base.startswith('回忆') or base.startswith('模拟') else base[:8], base)
+                    if base.startswith('回忆'): short = '案例2024上-2026'
+                    elif base.startswith('模拟案例二'): short = '案例模拟二'
+                    elif base.startswith('模拟案例三'): short = '案例模拟三'
+                    elif base.startswith('模拟案例四'): short = '案例模拟四'
+                    elif base.startswith('模拟案例_'): short = '案例模拟一'
+                    label = f'{short}#{qno}'
+                else:
+                    label = f'{base.split("_")[0].replace("回忆版_","回")}#{qno}'
+                hits[entry].append(label)
     return hits, len(qs)
 
 def grade(n):
@@ -128,7 +156,7 @@ def grade(n):
 
 if __name__ == '__main__':
     hits, total = map_coverage()
-    print(f'扫描选择题 {total} 题（题干首行 + NOTE【考点】匹配口径）\n')
+    print(f'扫描题目块 {total} 个（上午/回忆版选择题块＋下午案例大题块；题干首行/块标题 + NOTE【考点】/块文本匹配口径）\n')
     print(f'{"条目":<46}{"题量":>6}  覆盖程度  题号示例')
     covered = 0
     qmapped = set()
