@@ -172,8 +172,7 @@ def main():
                 errors.append("duplicate_group 引用不一致：清单 %s / 映射表 %s"
                               % (sorted(listed - used), sorted(used - listed)))
             stats["review_status分布"] = dict(sorted(_C(r[8] for r in rows).items()))
-            if stats["review_status分布"] != {"已复算": 164, "已抽检": 2353,
-                                              "未独立复核": 30, "疑误回归": 12}:
+            if stats["review_status分布"] != {"已复算": 164, "已抽检": 2383, "疑误回归": 12}:
                 errors.append("review_status 分布异常：%s" % stats["review_status分布"])
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")

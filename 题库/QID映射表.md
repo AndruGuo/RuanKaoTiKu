@@ -6,7 +6,7 @@
 
 > **来源等级（2026-12-13 整改三新增、整改四细化）**：A 官方公开原文 / B 公开流传原题·非官方核验 / C 考生回忆·多源核验 / D 来源待核·回忆存疑·转录待核 / E 自编模拟·AI 辅助。整改四审计 01–15 来源标注：仅标「来源:真题」而无年份/场次出处者 1085 题降级为「来源:待核」（等级 D、source_type=unknown、exam_year/exam_session=unknown，不编造出处）；标明年份场次者 69 题归 B 并提取 exam_year/exam_session；2023 上半年公开流传试卷 75 题归 B；机考回忆版归 C，标注存疑/缺失/截断/OCR/重构的降 D；16–29 新编特训模拟、自编模拟及标注 AI 新编/模拟/自编的归 E。拿不准一律降级。2026 上/下回忆卷为多批次汇编、单题批次 unknown。全库分布：A 0、B 144、C 374、D 1092、E 949，合计 2559。
 >
-> **review_status（2026-12-13 整改六新增）**：独立复核状态——已复算 164（NOTE 解析算式程序求值通过，整改六按精确等值口径重扫，见《题库/复算与实测记录.md》）、已抽检 2353（整改五专项分层抽样 53＋答案分批复核第1–23批 2300）、疑误回归 12（疑误清单 11 条涉及 12 题逐条回归通过）、未独立复核 30。合计 2559；优先级 疑误回归＞已复算＞已抽检，未独立复核不等于答案错误，仅表示尚未逐题独立验证。
+> **review_status（2026-12-13 整改六新增）**：独立复核状态——已复算 164（NOTE 解析算式程序求值通过，整改六按精确等值口径重扫，见《题库/复算与实测记录.md》）、已抽检 2383（整改五专项分层抽样 53＋答案分批复核第1–24批 2330）、疑误回归 12（疑误清单 11 条涉及 12 题逐条回归通过）、未独立复核 0。合计 2559；优先级 疑误回归＞已复算＞已抽检，未独立复核不等于答案错误，仅表示尚未逐题独立验证。
 >
 > **duplicate_group**：重复/近重复同源组编号（见《题库/重复题清单.md》），「—」表示未检出重复组。
 
@@ -2525,49 +2525,49 @@
 | RK-2511 | 题库/回忆版/回忆版_2026年下半年.md | 75 | C | recollection | 2026 | 下半年 | — | 已抽检 |
 | RK-2512 | 题库/自编模拟_2023下半年.md | 1 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2513 | 题库/自编模拟_2023下半年.md | 2 | E | self_written | unknown | unknown | DUP-021 | 已抽检 |
-| RK-2514 | 题库/自编模拟_2023下半年.md | 3 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2514 | 题库/自编模拟_2023下半年.md | 3 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2515 | 题库/自编模拟_2023下半年.md | 4 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2516 | 题库/自编模拟_2023下半年.md | 5 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2517 | 题库/自编模拟_2023下半年.md | 6 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2518 | 题库/自编模拟_2023下半年.md | 7 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2517 | 题库/自编模拟_2023下半年.md | 6 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2518 | 题库/自编模拟_2023下半年.md | 7 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2519 | 题库/自编模拟_2023下半年.md | 8 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2520 | 题库/自编模拟_2023下半年.md | 9 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2521 | 题库/自编模拟_2023下半年.md | 10 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2521 | 题库/自编模拟_2023下半年.md | 10 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2522 | 题库/自编模拟_2023下半年.md | 11 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2523 | 题库/自编模拟_2023下半年.md | 12 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2523 | 题库/自编模拟_2023下半年.md | 12 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2524 | 题库/自编模拟_2023下半年.md | 13 | E | self_written | unknown | unknown | — | 已复算 |
-| RK-2525 | 题库/自编模拟_2023下半年.md | 14 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2526 | 题库/自编模拟_2023下半年.md | 15 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2527 | 题库/自编模拟_2024上半年.md | 1 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2528 | 题库/自编模拟_2024上半年.md | 2 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2529 | 题库/自编模拟_2024上半年.md | 3 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2530 | 题库/自编模拟_2024上半年.md | 4 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2531 | 题库/自编模拟_2024上半年.md | 5 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2532 | 题库/自编模拟_2024上半年.md | 6 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2533 | 题库/自编模拟_2024上半年.md | 7 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2525 | 题库/自编模拟_2023下半年.md | 14 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2526 | 题库/自编模拟_2023下半年.md | 15 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2527 | 题库/自编模拟_2024上半年.md | 1 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2528 | 题库/自编模拟_2024上半年.md | 2 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2529 | 题库/自编模拟_2024上半年.md | 3 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2530 | 题库/自编模拟_2024上半年.md | 4 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2531 | 题库/自编模拟_2024上半年.md | 5 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2532 | 题库/自编模拟_2024上半年.md | 6 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2533 | 题库/自编模拟_2024上半年.md | 7 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2534 | 题库/自编模拟_2025上下缺口.md | 1 | E | self_written | unknown | unknown | — | 已复算 |
 | RK-2535 | 题库/自编模拟_2025上下缺口.md | 2 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2536 | 题库/自编模拟_2025上下缺口.md | 3 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2537 | 题库/自编模拟_2025上下缺口.md | 4 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2537 | 题库/自编模拟_2025上下缺口.md | 4 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2538 | 题库/自编模拟_2025上下缺口.md | 5 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2539 | 题库/自编模拟_2025上下缺口.md | 6 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2540 | 题库/自编模拟_2025上下缺口.md | 7 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2541 | 题库/自编模拟_2025上下缺口.md | 8 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2542 | 题库/自编模拟_2025上下缺口.md | 9 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2540 | 题库/自编模拟_2025上下缺口.md | 7 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2541 | 题库/自编模拟_2025上下缺口.md | 8 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2542 | 题库/自编模拟_2025上下缺口.md | 9 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2543 | 题库/自编模拟_2025上下缺口.md | 10 | E | self_written | unknown | unknown | — | 已复算 |
-| RK-2544 | 题库/自编模拟_2025上下缺口.md | 11 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2544 | 题库/自编模拟_2025上下缺口.md | 11 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2545 | 题库/自编模拟_2025上下缺口.md | 12 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2546 | 题库/自编模拟_2025上下缺口.md | 13 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2547 | 题库/自编模拟_2025上下缺口.md | 14 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2548 | 题库/自编模拟_2025上下缺口.md | 15 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2549 | 题库/自编模拟_2025上下缺口.md | 16 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2550 | 题库/自编模拟_2025上下缺口.md | 17 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2551 | 题库/自编模拟_2025上下缺口.md | 18 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2552 | 题库/自编模拟_2025上下缺口.md | 19 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2553 | 题库/自编模拟_2025上下缺口.md | 20 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2554 | 题库/自编模拟_2025上下缺口.md | 21 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2547 | 题库/自编模拟_2025上下缺口.md | 14 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2548 | 题库/自编模拟_2025上下缺口.md | 15 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2549 | 题库/自编模拟_2025上下缺口.md | 16 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2550 | 题库/自编模拟_2025上下缺口.md | 17 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2551 | 题库/自编模拟_2025上下缺口.md | 18 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2552 | 题库/自编模拟_2025上下缺口.md | 19 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2553 | 题库/自编模拟_2025上下缺口.md | 20 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2554 | 题库/自编模拟_2025上下缺口.md | 21 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2555 | 题库/自编模拟_2025上下缺口.md | 22 | E | self_written | unknown | unknown | — | 已复算 |
 | RK-2556 | 题库/自编模拟_2025上下缺口.md | 23 | E | self_written | unknown | unknown | — | 已抽检 |
-| RK-2557 | 题库/自编模拟_2025上下缺口.md | 24 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2558 | 题库/自编模拟_2025上下缺口.md | 25 | E | self_written | unknown | unknown | — | 未独立复核 |
-| RK-2559 | 题库/自编模拟_2025上下缺口.md | 26 | E | self_written | unknown | unknown | — | 未独立复核 |
+| RK-2557 | 题库/自编模拟_2025上下缺口.md | 24 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2558 | 题库/自编模拟_2025上下缺口.md | 25 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2559 | 题库/自编模拟_2025上下缺口.md | 26 | E | self_written | unknown | unknown | — | 已抽检 |
