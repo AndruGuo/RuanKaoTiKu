@@ -12,7 +12,7 @@ CQuiz 组卷参数没有按 duplicate_group 排除同组题的功能，本脚本
   python3 scripts/gen_exam.py --count 20 --seed 1 --levels L3,L4 --include-selfmade
 
 --levels 按学习层级过滤（L1 入门/L2 理解/L3 应用/L4 综合，层级见
-题库/分层索引.md；L4 全库仅 38 题且多在自编/回忆版，分层组卷建议带
+题库/分层索引.md；L4 全库仅 40 题且多在自编/回忆版，分层组卷建议带
 --include-selfmade）。默认题池为核心 2511 题（知识域/新编特训模拟/回忆版），不含自编模拟
 补强 272 题；--include-selfmade 时并入。--domain 按文件名前缀编号过滤
 （如 01-15 只抽知识域，回忆版/自编文件无编号前缀会被排除）。
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ROW = re.compile(
     r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| [^|]+ \| [^|]+ "
-    r"\| [^|]+ \| ([^|]+) \| ([^|]+) \|$")
+    r"\| [^|]+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")
 
 
 def load_pool():
@@ -44,6 +44,7 @@ def load_pool():
                 "grade": m.group(4),
                 "dup": m.group(5).strip(),
                 "review": m.group(6).strip(),
+                "methods": m.group(7).strip(),
             })
     return rows
 

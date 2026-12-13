@@ -52,13 +52,14 @@ def parse_qid():
     pat = re.compile(
         r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| "
         r"(\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—)"
-        r"(?: \| (已复算|已抽检|疑误回归|未独立复核))? \|", re.M)
+        r"(?: \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+))? \|", re.M)
     for r in pat.findall(text):
         rows[(r[1].strip(), int(r[2]))] = {
             "qid": r[0], "source_grade": r[3], "source_type": r[4],
             "exam_year": r[5], "exam_session": r[6],
             "duplicate_group": r[7] if r[7] != "—" else "",
-            "review_status": r[8] or "未独立复核"}
+            "review_status": r[8] or "未独立复核",
+            "review_methods": (r[9] or "").strip()}
     return rows
 
 
@@ -73,10 +74,11 @@ def write_csv(name, fields, rows):
 
 
 EVIDENCE = {
-    "已复算": "解析算式程序求值通过（见题库/复算与实测记录.md）",
-    "已抽检": "专项分层抽样复算标答成立（见题库/复算与实测记录.md）",
-    "疑误回归": "疑误清单逐条回归通过 2026-12-13（见题库/答案疑误清单.md）",
-    "未独立复核": "未核",
+    "独立推导": "分批逐题独立推导（见题库/复算与实测记录.md）",
+    "程序复算": "解析算式程序求值通过（见题库/复算与实测记录.md）",
+    "抽样": "分层抽样独立推导（见题库/复算与实测记录.md）",
+    "编写验算": "自编补强编写时独立验算（见题库/复算与实测记录.md）",
+    "疑误回归": "疑误清单逐条回归通过（见题库/答案疑误清单.md）",
 }
 
 
@@ -105,22 +107,27 @@ def main():
                 "exam_session": meta.get("exam_session", "unknown"),
                 "duplicate_group": meta.get("duplicate_group", ""),
                 "review_status": status,
+                "review_methods": meta.get("review_methods", ""),
                 "level": lv.group(1) if lv else "unknown",
                 "cognitive": cog.group(1) if cog else "unknown"})
             review_rows.append({
                 "qid": meta.get("qid", "unknown"), "file": rel,
                 "question_no": q["no"], "answer": answer,
                 "review_status": status,
-                "evidence": EVIDENCE.get(status, "未核"),
+                "review_methods": meta.get("review_methods", ""),
+                "evidence": "；".join(EVIDENCE[m.strip()] for m in
+                    meta.get("review_methods", "").split("、")
+                    if m.strip() in EVIDENCE) or "未核",
                 "review_date": "2026-12-13" if status != "未独立复核" else "unknown"})
     write_csv("all_questions.csv",
               ["qid", "file", "question_no", "stem", "option_a", "option_b",
                "option_c", "option_d", "answer", "explanation", "source_grade",
                "source_type", "exam_year", "exam_session", "duplicate_group",
-               "review_status", "level", "cognitive"], all_rows)
+               "review_status", "review_methods", "level", "cognitive"],
+              all_rows)
     write_csv("answer_review.csv",
               ["qid", "file", "question_no", "answer", "review_status",
-               "evidence", "review_date"], review_rows)
+               "review_methods", "evidence", "review_date"], review_rows)
 
     cov = (ROOT / "题库" / "覆盖对照表.md").read_text(encoding="utf-8")
     syl_rows = []

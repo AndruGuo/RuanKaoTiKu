@@ -145,7 +145,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         expect = ["RK-%04d" % i for i in range(1, len(all_q) + 1)]
@@ -179,6 +179,19 @@ def main():
                     or stats["review_status分布"].get("未独立复核", 0) != 0:
                 errors.append("review_status 分布异常（合计须等于题量且未独立复核为 0）：%s"
                               % stats["review_status分布"])
+            valid_m = {"独立推导", "程序复算", "抽样", "编写验算", "疑误回归"}
+            methods = Counter()
+            bad_m = []
+            for r in rows:
+                ms = [m.strip() for m in r[9].split("、")]
+                if not ms or len(set(ms)) != len(ms) \
+                        or not set(ms) <= valid_m:
+                    bad_m.append(r[0])
+                methods.update(ms)
+            stats["review_methods分布"] = {m: methods[m] for m in
+                ("独立推导", "程序复算", "抽样", "编写验算", "疑误回归")}
+            if bad_m:
+                errors.append("review_methods 非法/为空：%s" % bad_m[:10])
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
@@ -243,6 +256,15 @@ def main():
         if rv_line not in qr_text:
             errors.append("QUALITY_REPORT.md 独立复核状态与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % rv_line)
+        mt_dist = stats.get("review_methods分布", {})
+        mt_line = ("| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / "
+                   "编写验算 %d / 疑误回归 %d |" % (
+                       mt_dist.get("独立推导", 0), mt_dist.get("程序复算", 0),
+                       mt_dist.get("抽样", 0), mt_dist.get("编写验算", 0),
+                       mt_dist.get("疑误回归", 0)))
+        if mt_line not in qr_text:
+            errors.append("QUALITY_REPORT.md 复核方法与 QID 映射不一致"
+                          "（期望 %s，请重新生成）" % mt_line)
 
     expect_csv = {"all_questions.csv": len(all_q),
                   "answer_review.csv": len(all_q),

@@ -31,7 +31,8 @@ ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 QID_ROW = re.compile(
     r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| "
     r"(\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| "
-    r"(已复算|已抽检|疑误回归|未独立复核) \|", re.M)
+    r"(已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \|", re.M)
+METHODS = ("独立推导", "程序复算", "抽样", "编写验算", "疑误回归")
 
 
 def question_files():
@@ -114,6 +115,8 @@ def collect():
     s["qid_rows"] = rows
     s["source"] = Counter(r[3] for r in rows)
     s["review"] = Counter(r[8] for r in rows)
+    s["methods"] = Counter(m.strip() for r in rows
+                            for m in r[9].split("、"))
     s["dup_used"] = {r[7] for r in rows if r[7] != "—"}
     s["dup_questions"] = sum(1 for r in rows if r[7] != "—")
     qid_level = {r[0]: level_of.get((r[1].strip(), int(r[2])), "未标")
@@ -189,6 +192,10 @@ def stats_block(s):
            s["longest"] / s["total"] * 100),
         "| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |"
         % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"]),
+        "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / "
+        "编写验算 %d / 疑误回归 %d（人次合计 %d＞题量，一题可多值） |"
+        % (tuple(s["methods"][m] for m in METHODS)
+           + (sum(s["methods"].values()),)),
         "| 考纲覆盖分级（2018 版） | %s |" % cov_txt,
         "| 知识点档案关联 | 30 档案合计 %d 题次（跨档案重叠） |"
         % s["archive_total"],
@@ -285,6 +292,10 @@ def render_readme(text, s, warnings):
         (r"全量独立复核清零（\d+/\d+，未独立复核 \d+）",
          "全量独立复核清零（%d/%d，未独立复核 %d）"
          % (t, t, rv["未独立复核"])),
+        (r"\| 复核方法（多值） \| 独立推导 \d+ / 程序复算 \d+ / 抽样 \d+ / 编写验算 \d+ / 疑误回归 \d+ \| QID 映射表 review_methods 列，人次合计 \d+；",
+         "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / 疑误回归 %d | QID 映射表 review_methods 列，人次合计 %d；"
+         % (tuple(s["methods"][m] for m in METHODS)
+            + (sum(s["methods"].values()),))),
         (r"\| 独立复核状态 \| 已复算 \d+ / 已抽检 \d+ / 疑误回归 \d+ / 未独立复核 \d+ \| QID 映射表 review_status 列，合计 \d+；",
          "| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d | QID 映射表 review_status 列，合计 %d；"
          % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"], t)),
@@ -422,7 +433,16 @@ def render_archive(text, a):
 
 def render_qid_header(text, s, warnings):
     t, sm, src, rv = s["total"], s["selfmade"], s["source"], s["review"]
+    mt = s["methods"]
     pairs = [
+        (r"独立推导 \d+（答案分批复核",
+         "独立推导 %d（答案分批复核" % mt["独立推导"]),
+        (r"/ 程序复算 \d+（NOTE", "/ 程序复算 %d（NOTE" % mt["程序复算"]),
+        (r"/ 抽样 \d+（专项分层抽样", "/ 抽样 %d（专项分层抽样" % mt["抽样"]),
+        (r"/ 编写验算 \d+（薄弱", "/ 编写验算 %d（薄弱" % mt["编写验算"]),
+        (r"/ 疑误回归 \d+。方法人次合计 \d+＞题量 \d+",
+         "/ 疑误回归 %d。方法人次合计 %d＞题量 %d"
+         % (mt["疑误回归"], sum(mt.values()), t)),
         (r"含自编模拟补强 \d+ 题）分配一个稳定唯一 ID：`RK-0001`～`RK-\d+`",
          "含自编模拟补强 %d 题）分配一个稳定唯一 ID：`RK-0001`～`RK-%04d`"
          % (sm, t)),
@@ -553,14 +573,19 @@ def render_recheck(text, s, warnings):
         "|---|---|---|",
         "| 结构验证 | 题号/选项/唯一标答/NOTE/层级格式完整 | validate + "
         "CQuiz 模拟 %d/%d |" % (t, t),
-        "| 答案核验 | 逐题独立推导与标答比对 | 已复算 %d / 已抽检 %d"
-        "（历史字段名，实为逐题独立推导，非抽样）/ 疑误回归 %d / "
-        "未独立复核 %d |" % (rv["已复算"], rv["已抽检"], rv["疑误回归"],
-                             rv["未独立复核"]),
+        "| 答案核验 | 逐题独立推导与标答比对 | review_status 单值分区："
+        "已复算 %d / 已抽检 %d（历史字段名）/ 疑误回归 %d / 未独立复核 %d；"
+        "review_methods 多值：独立推导 %d / 程序复算 %d / 抽样 %d / "
+        "编写验算 %d / 疑误回归 %d（人次合计 %d，一题可多值） |"
+        % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"],
+           s["methods"]["独立推导"], s["methods"]["程序复算"],
+           s["methods"]["抽样"], s["methods"]["编写验算"],
+           s["methods"]["疑误回归"], sum(s["methods"].values())),
         "| 解析核验 | 解析逻辑与知识点正确性 | 逐题推导时同步查解析，"
         "问题登记《答案疑误清单》并修正；深度不完全等同程序验证 |",
-        "| 程序验证 | 算式/SQL/代码可执行核对 | 解析算式求值 165 题全过"
-        "（见上历史记录）；SQL/代码题以独立推导与抽查为主，未全量执行 |",
+        "| 程序验证 | 算式/SQL/代码可执行核对 | 解析算式求值 %d 题全过"
+        "（见上历史记录）；SQL/代码题以独立推导与抽查为主，未全量执行 |"
+        % s["methods"]["程序复算"],
         "| 来源核验 | 原始来源与年份场次可追溯 | A %d / B %d / C %d / "
         "D %d / E %d；D 为来源待核，不称真题 |"
         % (src["A"], src["B"], src["C"], src["D"], src["E"]),

@@ -78,7 +78,11 @@ def main():
     rows = re.findall(r"^\| (RK-\d{4}) \| [^|]+ \| \d+ \| ([A-E]) \|", qid_text, re.M)
     source = Counter(r[1] for r in rows)
     review_status = Counter(re.findall(
-        r"\| (已复算|已抽检|疑误回归|未独立复核) \|$", qid_text, re.M))
+        r"\| (已复算|已抽检|疑误回归|未独立复核) \| [^|]+ \|$",
+        qid_text, re.M))
+    methods = Counter(m.strip() for cell in re.findall(
+        r"^\| RK-\d{4} \|.*\| (?:已复算|已抽检|疑误回归|未独立复核) "
+        r"\| ([^|]+) \|$", qid_text, re.M) for m in cell.split("、"))
 
     dup_text = (bank / "重复题清单.md").read_text(encoding="utf-8")
     dup_rows = re.findall(r"^\| (DUP-\d{3}) \| ([^|]+) \|", dup_text, re.M)
@@ -156,6 +160,16 @@ def main():
         "| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |" % (
             review_status["已复算"], review_status["已抽检"],
             review_status["疑误回归"], review_status["未独立复核"]),
+        "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / 疑误回归 %d |" % (
+            methods["独立推导"], methods["程序复算"], methods["抽样"],
+            methods["编写验算"], methods["疑误回归"]),
+        "",
+        "review_methods 为逐题多值方法标注（QID 映射表末列）：独立推导＝24 批"
+        "逐题独立推导；程序复算＝NOTE 解析算式程序求值；抽样＝专项分层抽样"
+        "59 题（原记录 60 人次含 04#49 跨层重复）与 2026-12-13 分层抽样质检"
+        "120 题去重并集；编写验算＝自编补强编写时验算；疑误回归＝疑误清单"
+        "逐条回归。人次合计 %d＞题量 %d，一题可经多种方法；每题至少一种。"
+        % (sum(methods.values()), total),
         "",
         "复核计数对账（164 与 165 差额解释）：解析算式重扫检出 **165** 题含可求值"
         "且精确吻合的算式（见《题库/复算与实测记录.md》）；QID 映射表 review_status "
