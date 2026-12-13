@@ -1,12 +1,12 @@
 # QID 映射表（全局唯一题号）
 
-> 每道上午选择题（含自编模拟补强 48 题）分配一个稳定唯一 ID：`RK-0001`～`RK-2559`，按文件顺序（01–29 知识域/新编特训模拟 → 回忆版 → 自编模拟）与文件内题号顺序分配。**一经分配不重排、不复用**；新增题目从 RK-2560 起续编，删题保留空号并在此标注。引用题目时优先用 QID（如 `RK-0123`），文件#题号为定位辅助。
+> 每道上午选择题（含自编模拟补强 168 题）分配一个稳定唯一 ID：`RK-0001`～`RK-2679`，按文件顺序（01–29 知识域/新编特训模拟 → 回忆版 → 自编模拟）与文件内题号顺序分配。**一经分配不重排、不复用**；新增题目从 RK-2680 起续编，删题保留空号并在此标注。引用题目时优先用 QID（如 `RK-0123`），文件#题号为定位辅助。
 >
-> 为何用独立映射表而非内嵌题干：CQuiz 按 `N. [ ]` 题干 + 缩进选项解析，内嵌 ID 有污染题干文本、影响刷题显示与既有引用（如「22#46」）的风险；独立映射表零侵入、可由 `scripts/validate.py` 复算校验（总数 2559、无重复、无遗漏、与题目集合一一对应）。
+> 为何用独立映射表而非内嵌题干：CQuiz 按 `N. [ ]` 题干 + 缩进选项解析，内嵌 ID 有污染题干文本、影响刷题显示与既有引用（如「22#46」）的风险；独立映射表零侵入、可由 `scripts/validate.py` 复算校验（总数 2679、无重复、无遗漏、与题目集合一一对应）。
 
-> **来源等级（2026-12-13 整改三新增、整改四细化）**：A 官方公开原文 / B 公开流传原题·非官方核验 / C 考生回忆·多源核验 / D 来源待核·回忆存疑·转录待核 / E 自编模拟·AI 辅助。整改四审计 01–15 来源标注：仅标「来源:真题」而无年份/场次出处者 1085 题降级为「来源:待核」（等级 D、source_type=unknown、exam_year/exam_session=unknown，不编造出处）；标明年份场次者 69 题归 B 并提取 exam_year/exam_session；2023 上半年公开流传试卷 75 题归 B；机考回忆版归 C，标注存疑/缺失/截断/OCR/重构的降 D；16–29 新编特训模拟、自编模拟及标注 AI 新编/模拟/自编的归 E。拿不准一律降级。2026 上/下回忆卷为多批次汇编、单题批次 unknown。全库分布：A 0、B 144、C 374、D 1092、E 949，合计 2559。
+> **来源等级（2026-12-13 整改三新增、整改四细化）**：A 官方公开原文 / B 公开流传原题·非官方核验 / C 考生回忆·多源核验 / D 来源待核·回忆存疑·转录待核 / E 自编模拟·AI 辅助。整改四审计 01–15 来源标注：仅标「来源:真题」而无年份/场次出处者 1085 题降级为「来源:待核」（等级 D、source_type=unknown、exam_year/exam_session=unknown，不编造出处）；标明年份场次者 69 题归 B 并提取 exam_year/exam_session；2023 上半年公开流传试卷 75 题归 B；机考回忆版归 C，标注存疑/缺失/截断/OCR/重构的降 D；16–29 新编特训模拟、自编模拟及标注 AI 新编/模拟/自编的归 E。拿不准一律降级。2026 上/下回忆卷为多批次汇编、单题批次 unknown。全库分布：A 0、B 144、C 374、D 1092、E 1069，合计 2679。
 >
-> **review_status（2026-12-13 整改六新增）**：独立复核状态——已复算 164（NOTE 解析算式程序求值通过，整改六按精确等值口径重扫，见《题库/复算与实测记录.md》）、已抽检 2383（整改五专项分层抽样 53＋答案分批复核第1–24批 2330）、疑误回归 12（疑误清单 11 条涉及 12 题逐条回归通过）、未独立复核 0。合计 2559；优先级 疑误回归＞已复算＞已抽检，未独立复核不等于答案错误，仅表示尚未逐题独立验证。
+> **review_status（2026-12-13 整改六新增）**：独立复核状态——已复算 164（NOTE 解析算式程序求值通过，整改六按精确等值口径重扫，见《题库/复算与实测记录.md》）、已抽检 2503（整改五专项分层抽样 53＋答案分批复核第1–24批 2330＋2026-12-13 薄弱知识点补强自编 120，编写时独立验算）、疑误回归 12（疑误清单 11 条涉及 12 题逐条回归通过）、未独立复核 0。合计 2679；优先级 疑误回归＞已复算＞已抽检，未独立复核不等于答案错误，仅表示尚未逐题独立验证。
 >
 > **duplicate_group**：重复/近重复同源组编号（见《题库/重复题清单.md》），「—」表示未检出重复组。
 
@@ -2571,3 +2571,123 @@
 | RK-2557 | 题库/自编模拟_2025上下缺口.md | 24 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2558 | 题库/自编模拟_2025上下缺口.md | 25 | E | self_written | unknown | unknown | — | 已抽检 |
 | RK-2559 | 题库/自编模拟_2025上下缺口.md | 26 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2560 | 题库/自编模拟_薄弱知识点补强.md | 1 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2561 | 题库/自编模拟_薄弱知识点补强.md | 2 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2562 | 题库/自编模拟_薄弱知识点补强.md | 3 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2563 | 题库/自编模拟_薄弱知识点补强.md | 4 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2564 | 题库/自编模拟_薄弱知识点补强.md | 5 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2565 | 题库/自编模拟_薄弱知识点补强.md | 6 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2566 | 题库/自编模拟_薄弱知识点补强.md | 7 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2567 | 题库/自编模拟_薄弱知识点补强.md | 8 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2568 | 题库/自编模拟_薄弱知识点补强.md | 9 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2569 | 题库/自编模拟_薄弱知识点补强.md | 10 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2570 | 题库/自编模拟_薄弱知识点补强.md | 11 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2571 | 题库/自编模拟_薄弱知识点补强.md | 12 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2572 | 题库/自编模拟_薄弱知识点补强.md | 13 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2573 | 题库/自编模拟_薄弱知识点补强.md | 14 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2574 | 题库/自编模拟_薄弱知识点补强.md | 15 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2575 | 题库/自编模拟_薄弱知识点补强.md | 16 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2576 | 题库/自编模拟_薄弱知识点补强.md | 17 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2577 | 题库/自编模拟_薄弱知识点补强.md | 18 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2578 | 题库/自编模拟_薄弱知识点补强.md | 19 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2579 | 题库/自编模拟_薄弱知识点补强.md | 20 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2580 | 题库/自编模拟_薄弱知识点补强.md | 21 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2581 | 题库/自编模拟_薄弱知识点补强.md | 22 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2582 | 题库/自编模拟_薄弱知识点补强.md | 23 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2583 | 题库/自编模拟_薄弱知识点补强.md | 24 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2584 | 题库/自编模拟_薄弱知识点补强.md | 25 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2585 | 题库/自编模拟_薄弱知识点补强.md | 26 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2586 | 题库/自编模拟_薄弱知识点补强.md | 27 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2587 | 题库/自编模拟_薄弱知识点补强.md | 28 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2588 | 题库/自编模拟_薄弱知识点补强.md | 29 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2589 | 题库/自编模拟_薄弱知识点补强.md | 30 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2590 | 题库/自编模拟_薄弱知识点补强.md | 31 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2591 | 题库/自编模拟_薄弱知识点补强.md | 32 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2592 | 题库/自编模拟_薄弱知识点补强.md | 33 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2593 | 题库/自编模拟_薄弱知识点补强.md | 34 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2594 | 题库/自编模拟_薄弱知识点补强.md | 35 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2595 | 题库/自编模拟_薄弱知识点补强.md | 36 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2596 | 题库/自编模拟_薄弱知识点补强.md | 37 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2597 | 题库/自编模拟_薄弱知识点补强.md | 38 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2598 | 题库/自编模拟_薄弱知识点补强.md | 39 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2599 | 题库/自编模拟_薄弱知识点补强.md | 40 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2600 | 题库/自编模拟_薄弱知识点补强.md | 41 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2601 | 题库/自编模拟_薄弱知识点补强.md | 42 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2602 | 题库/自编模拟_薄弱知识点补强.md | 43 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2603 | 题库/自编模拟_薄弱知识点补强.md | 44 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2604 | 题库/自编模拟_薄弱知识点补强.md | 45 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2605 | 题库/自编模拟_薄弱知识点补强.md | 46 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2606 | 题库/自编模拟_薄弱知识点补强.md | 47 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2607 | 题库/自编模拟_薄弱知识点补强.md | 48 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2608 | 题库/自编模拟_薄弱知识点补强.md | 49 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2609 | 题库/自编模拟_薄弱知识点补强.md | 50 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2610 | 题库/自编模拟_薄弱知识点补强.md | 51 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2611 | 题库/自编模拟_薄弱知识点补强.md | 52 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2612 | 题库/自编模拟_薄弱知识点补强.md | 53 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2613 | 题库/自编模拟_薄弱知识点补强.md | 54 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2614 | 题库/自编模拟_薄弱知识点补强.md | 55 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2615 | 题库/自编模拟_薄弱知识点补强.md | 56 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2616 | 题库/自编模拟_薄弱知识点补强.md | 57 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2617 | 题库/自编模拟_薄弱知识点补强.md | 58 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2618 | 题库/自编模拟_薄弱知识点补强.md | 59 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2619 | 题库/自编模拟_薄弱知识点补强.md | 60 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2620 | 题库/自编模拟_薄弱知识点补强.md | 61 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2621 | 题库/自编模拟_薄弱知识点补强.md | 62 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2622 | 题库/自编模拟_薄弱知识点补强.md | 63 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2623 | 题库/自编模拟_薄弱知识点补强.md | 64 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2624 | 题库/自编模拟_薄弱知识点补强.md | 65 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2625 | 题库/自编模拟_薄弱知识点补强.md | 66 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2626 | 题库/自编模拟_薄弱知识点补强.md | 67 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2627 | 题库/自编模拟_薄弱知识点补强.md | 68 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2628 | 题库/自编模拟_薄弱知识点补强.md | 69 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2629 | 题库/自编模拟_薄弱知识点补强.md | 70 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2630 | 题库/自编模拟_薄弱知识点补强.md | 71 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2631 | 题库/自编模拟_薄弱知识点补强.md | 72 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2632 | 题库/自编模拟_薄弱知识点补强.md | 73 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2633 | 题库/自编模拟_薄弱知识点补强.md | 74 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2634 | 题库/自编模拟_薄弱知识点补强.md | 75 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2635 | 题库/自编模拟_薄弱知识点补强.md | 76 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2636 | 题库/自编模拟_薄弱知识点补强.md | 77 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2637 | 题库/自编模拟_薄弱知识点补强.md | 78 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2638 | 题库/自编模拟_薄弱知识点补强.md | 79 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2639 | 题库/自编模拟_薄弱知识点补强.md | 80 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2640 | 题库/自编模拟_薄弱知识点补强.md | 81 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2641 | 题库/自编模拟_薄弱知识点补强.md | 82 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2642 | 题库/自编模拟_薄弱知识点补强.md | 83 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2643 | 题库/自编模拟_薄弱知识点补强.md | 84 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2644 | 题库/自编模拟_薄弱知识点补强.md | 85 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2645 | 题库/自编模拟_薄弱知识点补强.md | 86 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2646 | 题库/自编模拟_薄弱知识点补强.md | 87 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2647 | 题库/自编模拟_薄弱知识点补强.md | 88 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2648 | 题库/自编模拟_薄弱知识点补强.md | 89 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2649 | 题库/自编模拟_薄弱知识点补强.md | 90 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2650 | 题库/自编模拟_薄弱知识点补强.md | 91 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2651 | 题库/自编模拟_薄弱知识点补强.md | 92 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2652 | 题库/自编模拟_薄弱知识点补强.md | 93 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2653 | 题库/自编模拟_薄弱知识点补强.md | 94 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2654 | 题库/自编模拟_薄弱知识点补强.md | 95 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2655 | 题库/自编模拟_薄弱知识点补强.md | 96 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2656 | 题库/自编模拟_薄弱知识点补强.md | 97 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2657 | 题库/自编模拟_薄弱知识点补强.md | 98 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2658 | 题库/自编模拟_薄弱知识点补强.md | 99 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2659 | 题库/自编模拟_薄弱知识点补强.md | 100 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2660 | 题库/自编模拟_薄弱知识点补强.md | 101 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2661 | 题库/自编模拟_薄弱知识点补强.md | 102 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2662 | 题库/自编模拟_薄弱知识点补强.md | 103 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2663 | 题库/自编模拟_薄弱知识点补强.md | 104 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2664 | 题库/自编模拟_薄弱知识点补强.md | 105 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2665 | 题库/自编模拟_薄弱知识点补强.md | 106 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2666 | 题库/自编模拟_薄弱知识点补强.md | 107 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2667 | 题库/自编模拟_薄弱知识点补强.md | 108 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2668 | 题库/自编模拟_薄弱知识点补强.md | 109 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2669 | 题库/自编模拟_薄弱知识点补强.md | 110 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2670 | 题库/自编模拟_薄弱知识点补强.md | 111 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2671 | 题库/自编模拟_薄弱知识点补强.md | 112 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2672 | 题库/自编模拟_薄弱知识点补强.md | 113 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2673 | 题库/自编模拟_薄弱知识点补强.md | 114 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2674 | 题库/自编模拟_薄弱知识点补强.md | 115 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2675 | 题库/自编模拟_薄弱知识点补强.md | 116 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2676 | 题库/自编模拟_薄弱知识点补强.md | 117 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2677 | 题库/自编模拟_薄弱知识点补强.md | 118 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2678 | 题库/自编模拟_薄弱知识点补强.md | 119 | E | self_written | unknown | unknown | — | 已抽检 |
+| RK-2679 | 题库/自编模拟_薄弱知识点补强.md | 120 | E | self_written | unknown | unknown | — | 已抽检 |

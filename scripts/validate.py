@@ -3,7 +3,7 @@
 
 用法：python3 scripts/validate.py [--json]
 校验：上午选择题题号连续/4 选项/唯一标答/NOTE 考点+详解、题量对账
-（2511 + 自编 48 = 2559）、答案分布与长度线索、图片引用不断链且无孤儿、
+（2511 + 自编 168 = 2679）、答案分布与长度线索、图片引用不断链且无孤儿、
 README/开始刷题本地链接与 cquiz 组卷入口可达、QID 映射唯一完整、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
 只读解析 Markdown 文本，不执行仓库内任何插件或代码。
@@ -83,8 +83,8 @@ def main():
     stats["上午选择题合计(含自编)"] = len(all_q)
     if stats["知识域与新编特训模拟(01-29)"] + stats["回忆版"] != 2511:
         errors.append("核心口径题量 != 2511")
-    if stats["自编模拟补强"] != 48 or len(all_q) != 2559:
-        errors.append("自编 48 / 合计 2559 对账失败")
+    if stats["自编模拟补强"] != 168 or len(all_q) != 2679:
+        errors.append("自编 168 / 合计 2679 对账失败")
 
     dist = Counter()
     longest = shortest = 0
@@ -145,9 +145,9 @@ def main():
         rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
-        expect = ["RK-%04d" % i for i in range(1, 2560)]
+        expect = ["RK-%04d" % i for i in range(1, 2680)]
         if ids != expect:
-            errors.append("QID 序列异常：共 %d 条，期望 RK-0001..RK-2559 连续唯一" % len(ids))
+            errors.append("QID 序列异常：共 %d 条，期望 RK-0001..RK-2679 连续唯一" % len(ids))
         mapped = {(r[1].strip(), int(r[2])) for r in rows}
         actual = {(str(f.relative_to(ROOT)), q["no"]) for f, q in all_q}
         if mapped != actual:
@@ -172,7 +172,7 @@ def main():
                 errors.append("duplicate_group 引用不一致：清单 %s / 映射表 %s"
                               % (sorted(listed - used), sorted(used - listed)))
             stats["review_status分布"] = dict(sorted(_C(r[8] for r in rows).items()))
-            if stats["review_status分布"] != {"已复算": 164, "已抽检": 2383, "疑误回归": 12}:
+            if stats["review_status分布"] != {"已复算": 164, "已抽检": 2503, "疑误回归": 12}:
                 errors.append("review_status 分布异常：%s" % stats["review_status分布"])
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
@@ -219,11 +219,11 @@ def main():
     qr = ROOT / "QUALITY_REPORT.md"
     if qr.exists():
         qr_text = qr.read_text(encoding="utf-8")
-        for token in ("2559", "2555", "2536"):
+        for token in ("2679", "2675", "2656"):
             if token not in qr_text:
                 errors.append("QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
 
-    expect_csv = {"all_questions.csv": 2559, "answer_review.csv": 2559,
+    expect_csv = {"all_questions.csv": 2679, "answer_review.csv": 2679,
                   "syllabus_mapping.csv": 83, "duplicate_review.csv": 23,
                   "case_completeness.csv": 75, "issue_list.csv": 11}
     stats["exports行数"] = {}

@@ -11,7 +11,7 @@ CQuiz 组卷参数没有按 duplicate_group 排除同组题的功能，本脚本
   python3 scripts/gen_exam.py --count 40 --seed 42 --include-selfmade
 
 默认题池为核心 2511 题（知识域/新编特训模拟/回忆版），不含自编模拟
-补强 48 题；--include-selfmade 时并入。--domain 按文件名前缀编号过滤
+补强 168 题；--include-selfmade 时并入。--domain 按文件名前缀编号过滤
 （如 01-15 只抽知识域，回忆版/自编文件无编号前缀会被排除）。
 输出 Markdown 题目清单（QID / 文件#题号 / 来源等级 / duplicate_group），
 同一种子结果可复现。只读解析 QID 映射表，不执行仓库内插件。
@@ -60,7 +60,7 @@ def main():
     ap.add_argument("--grades", default=None,
                     help="来源等级过滤，逗号分隔，如 B,C（默认不限）")
     ap.add_argument("--include-selfmade", action="store_true",
-                    help="并入自编模拟补强 48 题（默认只抽核心 2511 题）")
+                    help="并入自编模拟补强 168 题（默认只抽核心 2511 题）")
     args = ap.parse_args()
 
     pool = load_pool()
