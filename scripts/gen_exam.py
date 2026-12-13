@@ -14,7 +14,7 @@ CQuiz 组卷参数没有按 duplicate_group 排除同组题的功能，本脚本
 --levels 按学习层级过滤（L1 入门/L2 理解/L3 应用/L4 综合，层级见
 题库/分层索引.md；L4 全库仅 38 题且多在自编/回忆版，分层组卷建议带
 --include-selfmade）。默认题池为核心 2511 题（知识域/新编特训模拟/回忆版），不含自编模拟
-补强 236 题；--include-selfmade 时并入。--domain 按文件名前缀编号过滤
+补强 272 题；--include-selfmade 时并入。--domain 按文件名前缀编号过滤
 （如 01-15 只抽知识域，回忆版/自编文件无编号前缀会被排除）。
 输出 Markdown 题目清单（QID / 文件#题号 / 来源等级 / duplicate_group），
 同一种子结果可复现。只读解析 QID 映射表，不执行仓库内插件。
@@ -85,7 +85,7 @@ def main():
     ap.add_argument("--levels", default=None,
                     help="学习层级过滤，逗号分隔，如 L1,L2 或 L3,L4（默认不限）")
     ap.add_argument("--include-selfmade", action="store_true",
-                    help="并入自编模拟补强 236 题（默认只抽核心 2511 题）")
+                    help="并入自编模拟补强 272 题（默认只抽核心 2511 题）")
     args = ap.parse_args()
 
     pool = load_pool()
