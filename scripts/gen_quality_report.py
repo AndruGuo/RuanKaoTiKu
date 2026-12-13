@@ -74,6 +74,8 @@ def main():
     qid_text = (bank / "QID映射表.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (RK-\d{4}) \| [^|]+ \| \d+ \| ([A-E]) \|", qid_text, re.M)
     source = Counter(r[1] for r in rows)
+    review_status = Counter(re.findall(
+        r"\| (已复算|已抽检|疑误回归|未独立复核) \|$", qid_text, re.M))
 
     dup_text = (bank / "重复题清单.md").read_text(encoding="utf-8")
     dup_rows = re.findall(r"^\| (DUP-\d{3}) \| ([^|]+) \|", dup_text, re.M)
@@ -146,6 +148,17 @@ def main():
         "| 重复组定性 | 同源同题 %d / 有效变式 %d / 无效重复 %d |" % (
             review["同源同题"], review["有效变式"], review["无效重复"]),
         "| 考纲覆盖分级（2018 版） | %s |" % coverage,
+        "| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |" % (
+            review_status["已复算"], review_status["已抽检"],
+            review_status["疑误回归"], review_status["未独立复核"]),
+        "",
+        "复核计数对账（164 与 165 差额解释）：解析算式重扫检出 **165** 题含可求值"
+        "且精确吻合的算式（见《题库/复算与实测记录.md》）；QID 映射表 review_status "
+        "按优先级 疑误回归＞已复算＞已抽检 单值归类，其中 **164** 题归「已复算」，"
+        "差 1 题为 RK-0124（题库/01_计算机系统基础.md#124 不等长流水线题，NOTE 含算式"
+        "「6+(10−1)×2=24」本可计入已复算，但该题同时属历史疑误清单、已做疑误回归，"
+        "按优先级归「疑误回归」）。即 165＝164（已复算）＋1（RK-0124，疑误回归），"
+        "两口径对账闭合，不混用。",
         "",
         "## 下午案例标识（72 口径 ＋ 自编 1 ＋ 补强 2 = 75）",
         "",
@@ -166,6 +179,7 @@ def main():
         "```bash",
         "python3 scripts/validate.py            # 结构校验",
         "python3 scripts/gen_quality_report.py  # 重新生成本报告",
+        "python3 scripts/gen_exam.py --count 40 --seed 20261213  # 随机组卷（排除重复组同现）",
         "```",
         "",
     ]

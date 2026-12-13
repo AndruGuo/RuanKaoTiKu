@@ -77,7 +77,7 @@ RuanKaoTiKu/
 ├── LICENSE（MIT）
 ├── NOTICE.md            ← 第三方内容来源与致谢
 ├── QUALITY_REPORT.md    ← 自动生成的全库质量统计（唯一口径，见「质量校验」）
-├── scripts/             ← 公开脚本 validate.py 校验 + gen_quality_report.py 生成质量报告 + export_csv.py 导出 CSV
+├── scripts/             ← 公开脚本 validate.py 校验 + gen_quality_report.py 生成质量报告 + export_csv.py 导出 CSV + gen_exam.py 随机组卷（排除重复组同现）
 ├── exports/             ← 机器可读 CSV 导出（all_questions/answer_review/syllabus_mapping/duplicate_review/case_completeness/issue_list，由 scripts/export_csv.py 生成）
 ├── .github/workflows/   ← CI：push/PR 自动跑结构校验
 ├── .obsidian/           ← 配置 + CQuiz 刷题插件
@@ -231,7 +231,7 @@ RuanKaoTiKu/
 
 ## ✅ 质量校验
 
-校验脚本已随库公开：`scripts/validate.py`（无第三方依赖）；全库统计由 `scripts/gen_quality_report.py` 扫描实际文件自动生成 [QUALITY_REPORT.md](QUALITY_REPORT.md)（唯一口径：题量四数字、来源/答案/难度/认知分布、重复定性、下午案例标识、检查范围与未检查项），改题后重新生成并同步本文数字。发现题目问题见《[题库/报错与纠错.md](题库/报错与纠错.md)》报错闭环。机器可读数据见 `exports/` 六个 CSV（`python3 scripts/export_csv.py` 重新生成：全量题目 2559 行、逐题复核状态、考纲映射 83 条、重复组 23 组、下午案例完整性 75 道、疑误问题清单 11 条；缺失字段填 unknown/未核）。本地运行 `python3 scripts/validate.py`（加 `--json` 输出机器可读报告）；GitHub Actions（`.github/workflows/validate.yml`）在 push/PR 时自动运行。校验内容：题号连续、4 选项 1 标答、NOTE【考点+详解】齐全、题量对账（2511+48=2559）、答案分布与长度线索、图片不断链无孤儿、README/开始刷题链接与 cquiz 入口可达、QID 映射唯一完整且来源等级/source_type 合法、duplicate_group 引用与重复题清单一致、下午案例计数（72+自编 1，补强 2 另计）。只读解析 Markdown，不执行仓库内插件。
+校验脚本已随库公开：`scripts/validate.py`（无第三方依赖）；全库统计由 `scripts/gen_quality_report.py` 扫描实际文件自动生成 [QUALITY_REPORT.md](QUALITY_REPORT.md)（唯一口径：题量四数字、来源/答案/难度/认知分布、重复定性、下午案例标识、检查范围与未检查项），改题后重新生成并同步本文数字。发现题目问题见《[题库/报错与纠错.md](题库/报错与纠错.md)》报错闭环。机器可读数据见 `exports/` 六个 CSV（`python3 scripts/export_csv.py` 重新生成：全量题目 2559 行、逐题复核状态、考纲映射 83 条、重复组 23 组、下午案例完整性 75 道、疑误问题清单 11 条；缺失字段填 unknown/未核）。随机组卷可用 `python3 scripts/gen_exam.py --count 40 --seed 20261213`（可加 `--domain 01-15` 限知识域、`--grades B,C` 限来源等级；同一 duplicate_group 自动只抽 1 题，同种子可复现，输出 QID/文件#题号清单）。本地运行 `python3 scripts/validate.py`（加 `--json` 输出机器可读报告）；GitHub Actions（`.github/workflows/validate.yml`）在 push/PR 时自动运行。校验内容：题号连续、4 选项 1 标答、NOTE【考点+详解】齐全、题量对账（2511+48=2559）、答案分布与长度线索、图片不断链无孤儿、README/开始刷题链接与 cquiz 入口可达、QID 映射唯一完整且来源等级/source_type 合法、duplicate_group 引用与重复题清单一致、下午案例计数（72+自编 1，补强 2 另计）。只读解析 Markdown，不执行仓库内插件。
 
 **覆盖复算**：脚本 `coverage_map.py`（维护者资料仓维护，未随库分发）——按考纲 71 叶子条目的关键词词表，对每题「题干全文 + NOTE【考点】」做子串匹配，输出逐条目题量矩阵与覆盖分级（未覆盖/弱≤4/基本5–14/充分≥15），使《题库/覆盖对照表.md》的覆盖结论可复算；词表为自动化近似口径，人工复核以覆盖对照表为准。口径说明：覆盖对照表的 **85 条＝大纲叶子条目全集**（人工逐条映射、其中 83 条可测），coverage_map.py 的 **71 条＝脚本关键词词表条目数**（关键词宽匹配、一题可命中多条）；两套数字分母不同、不矛盾——覆盖结论以对照表 85/83 口径为准，脚本仅作复算工具。
 
@@ -347,7 +347,7 @@ RuanKaoTiKu/
 | 历史疑误回归通过率 | 10/10 = 100% | 2026-12-13 逐条复验，见《题库/答案疑误清单.md》回归验证列 |
 | 来源等级分布 | A 0 / B 144 / C 374 / D 1092 / E 949 | 见《题库/QID映射表.md》；整改四将 01–15 无出处「真题」1085 题降级待核（D），有年份场次 69 题归 B；A 为 0 表示无逐题可追溯官方公开原文 |
 | 答案核验率 / 解析核验率 | 未全量核验 | 结构校验+疑误回归+程序化复算（解析算式 165 题求值验证（整改六精确等值口径重扫）＋SQL/代码/UML/法律法规/计算分层抽样 60 题，见《题库/复算与实测记录.md》），不编造百分比 |
-| 独立复核状态 | 已复算 164 / 已抽检 53 / 疑误回归 12 / 未独立复核 2330 | QID 映射表 review_status 列，合计 2559；优先级 疑误回归＞已复算＞已抽检 |
+| 独立复核状态 | 已复算 164 / 已抽检 53 / 疑误回归 12 / 未独立复核 2330 | QID 映射表 review_status 列，合计 2559；优先级 疑误回归＞已复算＞已抽检；算式检出 165＝已复算 164＋RK-0124（疑误回归优先归类），见 QUALITY_REPORT 对账 |
 | 有效考纲覆盖 | 充足 55 / 基本 18 / 偏弱 5 / 极弱 5 / 未覆盖 0（/83） | 见《题库/覆盖对照表.md》第八节双层覆盖指标 |
 
 ### 下午案例小问统计（2026-12-13 下午重绘补齐后复算）

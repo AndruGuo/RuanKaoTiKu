@@ -180,7 +180,8 @@ def main():
 
     for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md",
                 "QUALITY_REPORT.md", "题库/报错与纠错.md", "题库/已知问题.md",
-                "scripts/gen_quality_report.py", "scripts/export_csv.py"]:
+                "scripts/gen_quality_report.py", "scripts/export_csv.py",
+                "scripts/gen_exam.py"]:
         if not (ROOT / doc).exists():
             errors.append("%s 缺失" % doc)
     aft = ROOT / "题库" / "下午案例"
