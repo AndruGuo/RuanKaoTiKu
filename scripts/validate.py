@@ -141,7 +141,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (DUP-\d{3}|—) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         expect = ["RK-%04d" % i for i in range(1, 2560)]
@@ -153,6 +153,25 @@ def main():
             errors.append("QID 映射与题目集合不一致：缺 %d 多 %d"
                           % (len(actual - mapped), len(mapped - actual)))
         stats["QID映射"] = len(rows)
+        from collections import Counter as _C
+        stats["来源等级分布"] = dict(sorted(_C(r[3] for r in rows).items()))
+        valid_st = {"official_public", "circulated", "recollection",
+                    "recollection_doubtful", "self_written"}
+        bad = [r[0] for r in rows if r[4] not in valid_st]
+        if bad:
+            errors.append("QID source_type 非法：%s" % bad[:10])
+        dup_file = ROOT / "题库" / "重复题清单.md"
+        if not dup_file.exists():
+            errors.append("题库/重复题清单.md 缺失")
+        else:
+            listed = set(re.findall(r"^\| (DUP-\d{3}) \|",
+                                    dup_file.read_text(encoding="utf-8"), re.M))
+            used = {r[5] for r in rows if r[5] != "—"}
+            if listed != used:
+                errors.append("duplicate_group 引用不一致：清单 %s / 映射表 %s"
+                              % (sorted(listed - used), sorted(used - listed)))
+            stats["duplicate_group组数"] = len(used)
+            stats["重复涉及题"] = sum(1 for r in rows if r[5] != "—")
 
     aft = ROOT / "题库" / "下午案例"
 
