@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- **映射语义抽查＋CSV 边界校验（2026-12-13，基线 fff69a0）**：83 条映射每条抽 2 题共 166 题次人工语义核查，误命中 38 题次（22.9%）已从覆盖对照表第九节移除，命中 4368→4330 题次、未命中 215→220 题，分级充足 69/基本 14 → 充足 67/基本 16（SYL-19/SYL-33 降基本），syllabus_mapping.csv 与三级目录同步；validate 新增 CSV 每行多余/缺失字段检测，反向注入额外列可检出 FAIL。题量口径不变（2783）。
+
 - **外部质检 P1/P2 整改（2026-12-13，基线 02becd9）**：①validate 新增 CSV 逐字段一致性校验（export_csv 重构 build_rows 从 Markdown 重生成期望行，与 about/exports 6 CSV 逐行逐字段比对；反向测试改一题答案行数不变可检出 FAIL）；②复核表述精确化（全库 2783 题均有至少一种明确记录的核验方法，独立推导 2330/程序复算 165/抽样 176/编写验算 224/疑误回归 12 分别统计，不混称独立逐题复核）；③2018 版覆盖第九节升级为 83 条完整逐题 QID 清单（关键词多值命中＋补强 120 明确归属，未命中 215 题披露），分级重算充足 69/基本 14/偏弱 0/极弱 0，syllabus_mapping.csv 改完整 qids 列；④QID 映射表新增 source_url/source_title/source_capture_date 三列并同步 exports，B+C 518 题出处未留存如实留空（0/518）；⑤README 教程措辞更新（第 6 版已出版，待新版大纲正式逐章文本）。题量口径不变（2783）。
 
 - **根目录整理：新增 about/ 文件夹（2026-12-13）**：CHANGELOG.md、QUALITY_REPORT.md、NOTICE.md、scripts/、exports/ 移入 about/（about/scripts、about/exports），根目录只留 README.md、开始刷题.md、LICENSE、.gitignore、.github/、.obsidian/、题库/、about/；全仓同步更新引用（文档命令、CI workflow、脚本内部相对路径与生成路径，脚本 ROOT 改为上溯三级），README 新增「关于本仓库」节说明 about/ 内容与根目录保留原因。历史条目中的旧路径为当时记录，不回改。题量口径不变（2783）。

@@ -316,6 +316,12 @@ def main():
                 _diffs.append("%s 行数不一致" % _name)
                 continue
             for _i, (_exp, _act) in enumerate(zip(_rows, _actual), 2):
+                if None in _act or any(_act.get(_f) is None for _f in _fields):
+                    _diffs.append("%s 第%d行字段数与表头不一致（多余/缺失字段）"
+                                  % (_name, _i))
+                    if len(_diffs) >= 10:
+                        break
+                    continue
                 for _f in _fields:
                     if str(_exp.get(_f, "")) != (_act.get(_f) or ""):
                         _diffs.append("%s 第%d行字段 %s 不一致"
