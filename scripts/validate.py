@@ -179,7 +179,7 @@ def main():
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
     for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md",
-                "QUALITY_REPORT.md", "题库/报错与纠错.md",
+                "QUALITY_REPORT.md", "题库/报错与纠错.md", "题库/已知问题.md",
                 "scripts/gen_quality_report.py", "scripts/export_csv.py"]:
         if not (ROOT / doc).exists():
             errors.append("%s 缺失" % doc)
