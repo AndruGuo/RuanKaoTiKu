@@ -2,6 +2,15 @@
 
 本文件记录题库的历史对账与版本演进，供维护者核对；学习者只需看 README 当前总表。
 
+## 2026-12-13 外部质检整改（六）
+
+- README 首屏来源可信度分开展示：可追溯 518（B 144＋C 374，20.2%）/ 待核 1092（D，42.7%，不称真题）/ 自编 949（E，37.1%），A 级 0，合计 2559 对账。
+- 答案疑误清单新增「修订前后差异」小节：11 条逐条列修订前/修订后/复核依据，未留存原文如实标注。
+- QID 映射表新增 review_status 列：已复算 164 / 已抽检 53 / 疑误回归 12 / 未独立复核 2330，合计 2559（优先级 疑误回归＞已复算＞已抽检）。
+- 解析算式复算重扫：整改四 92 题口径未留存脚本无法复现，整改六按精确等值口径重扫得 165 题全通过，复算记录与 README 同步更新。
+- 新增 `scripts/export_csv.py` 生成 `exports/` 六个机器可读 CSV：all_questions（2559 行）/ answer_review（2559）/ syllabus_mapping（83）/ duplicate_review（23）/ case_completeness（75）/ issue_list（11），缺失填 unknown/未核，README 结构树登记。
+- scripts/validate.py 增强：校验 review_status 合法与计数、exports 六文件存在与行数对账。
+
 ## 2026-12-13 外部质检整改（五）
 
 - 新增 `scripts/gen_quality_report.py` 扫描实际文件自动生成根目录 `QUALITY_REPORT.md`（分支/生成时间/题量四数字/来源与答案分布/重复定性/下午标识/覆盖分级/检查范围/未检查项），作为全库统计唯一口径；README 结构树与质量校验节登记生成方式。

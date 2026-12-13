@@ -8,6 +8,7 @@ README/开始刷题本地链接与 cquiz 组卷入口可达、QID 映射唯一�
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
 只读解析 Markdown 文本，不执行仓库内任何插件或代码。
 """
+import csv
 import json
 import re
 import sys
@@ -141,7 +142,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         expect = ["RK-%04d" % i for i in range(1, 2560)]
@@ -170,12 +171,16 @@ def main():
             if listed != used:
                 errors.append("duplicate_group 引用不一致：清单 %s / 映射表 %s"
                               % (sorted(listed - used), sorted(used - listed)))
+            stats["review_status分布"] = dict(sorted(_C(r[8] for r in rows).items()))
+            if stats["review_status分布"] != {"已复算": 164, "已抽检": 53,
+                                              "未独立复核": 2330, "疑误回归": 12}:
+                errors.append("review_status 分布异常：%s" % stats["review_status分布"])
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
     for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md",
                 "QUALITY_REPORT.md", "题库/报错与纠错.md",
-                "scripts/gen_quality_report.py"]:
+                "scripts/gen_quality_report.py", "scripts/export_csv.py"]:
         if not (ROOT / doc).exists():
             errors.append("%s 缺失" % doc)
     aft = ROOT / "题库" / "下午案例"
@@ -218,6 +223,20 @@ def main():
             if token not in qr_text:
                 errors.append("QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
 
+    expect_csv = {"all_questions.csv": 2559, "answer_review.csv": 2559,
+                  "syllabus_mapping.csv": 83, "duplicate_review.csv": 23,
+                  "case_completeness.csv": 75, "issue_list.csv": 11}
+    stats["exports行数"] = {}
+    for name, expect_n in expect_csv.items():
+        path = ROOT / "exports" / name
+        if not path.exists():
+            errors.append("exports/%s 缺失（运行 scripts/export_csv.py 生成）" % name)
+            continue
+        with open(path, encoding="utf-8", newline="") as fh:
+            n = sum(1 for _ in csv.reader(fh)) - 1
+        stats["exports行数"][name] = n
+        if n != expect_n:
+            errors.append("exports/%s 行数 %d != %d" % (name, n, expect_n))
     stats["分文件题量"] = per_file
     if "--json" in sys.argv:
         print(json.dumps({"stats": stats, "errors": errors},
