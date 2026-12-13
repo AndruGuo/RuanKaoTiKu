@@ -55,6 +55,7 @@ def main():
 
     dist, longest, shortest = Counter(), 0, 0
     difficulty, cognition, points = Counter(), Counter(), set()
+    levels = Counter()
     for q in all_q:
         ans = next(o for o in q["opts"] if o[1])
         dist["ABCD"[ans[0] - 1]] += 1
@@ -67,6 +68,8 @@ def main():
         difficulty[m.group(1).strip() if m else "未标"] += 1
         m = re.search(r"【认知】(记忆|理解|应用|分析)", q["note"])
         cognition[m.group(1) if m else "未标"] += 1
+        m = re.search(r"层级:(L[1-4])", q["note"])
+        levels[m.group(1) if m else "未标"] += 1
         m = re.search(r"知识点[:：]\s*([^｜|]+)", q["note"])
         if m:
             points.add(m.group(1).strip())
@@ -145,6 +148,8 @@ def main():
         "| 难度 | 易 %d / 中 %d / 难 %d |" % (difficulty["易"], difficulty["中"], difficulty["难"]),
         "| 认知层级 | 记忆 %d / 理解 %d / 应用 %d / 分析 %d |" % (
             cognition["记忆"], cognition["理解"], cognition["应用"], cognition["分析"]),
+        "| 学习层级 | L1 入门 %d / L2 理解 %d / L3 应用 %d / L4 综合 %d（规则映射+抽查校准，见题库/分层索引.md） |" % (
+            levels["L1"], levels["L2"], levels["L3"], levels["L4"]),
         "| 重复组定性 | 同源同题 %d / 有效变式 %d / 无效重复 %d |" % (
             review["同源同题"], review["有效变式"], review["无效重复"]),
         "| 考纲覆盖分级（2018 版） | %s |" % coverage,

@@ -90,6 +90,8 @@ def main():
             ans = next((o for o in q["opts"] if o[1]), (0, False, ""))
             opts = {o[0]: o[2] for o in q["opts"]}
             status = meta.get("review_status", "未独立复核")
+            lv = re.search(r"层级:(L[1-4])", q["note"])
+            cog = re.search(r"【认知】(记忆|理解|应用|分析)", q["note"])
             answer = "ABCD"[ans[0] - 1] if ans[0] else "unknown"
             all_rows.append({
                 "qid": meta.get("qid", "unknown"), "file": rel,
@@ -102,7 +104,9 @@ def main():
                 "exam_year": meta.get("exam_year", "unknown"),
                 "exam_session": meta.get("exam_session", "unknown"),
                 "duplicate_group": meta.get("duplicate_group", ""),
-                "review_status": status})
+                "review_status": status,
+                "level": lv.group(1) if lv else "unknown",
+                "cognitive": cog.group(1) if cog else "unknown"})
             review_rows.append({
                 "qid": meta.get("qid", "unknown"), "file": rel,
                 "question_no": q["no"], "answer": answer,
@@ -113,7 +117,7 @@ def main():
               ["qid", "file", "question_no", "stem", "option_a", "option_b",
                "option_c", "option_d", "answer", "explanation", "source_grade",
                "source_type", "exam_year", "exam_session", "duplicate_group",
-               "review_status"], all_rows)
+               "review_status", "level", "cognitive"], all_rows)
     write_csv("answer_review.csv",
               ["qid", "file", "question_no", "answer", "review_status",
                "evidence", "review_date"], review_rows)

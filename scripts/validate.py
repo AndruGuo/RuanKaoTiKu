@@ -5,6 +5,7 @@
 校验：上午选择题题号连续/4 选项/唯一标答/NOTE 考点+详解、题量对账
 （2511 + 自编 168 = 2679）、答案分布与长度线索、图片引用不断链且无孤儿、
 README/开始刷题本地链接与 cquiz 组卷入口可达、QID 映射唯一完整、
+学习层级 L1-L4 全覆盖且分布对账（见题库/分层索引.md）、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
 只读解析 Markdown 文本，不执行仓库内任何插件或代码。
 """
@@ -237,6 +238,20 @@ def main():
         stats["exports行数"][name] = n
         if n != expect_n:
             errors.append("exports/%s 行数 %d != %d" % (name, n, expect_n))
+    level_dist = Counter()
+    for f, q in all_q:
+        lvs = re.findall(r"层级:(L[1-4])", q["note"])
+        if len(lvs) != 1:
+            errors.append("%s#%d 层级标签数 %d != 1"
+                          % (f.relative_to(ROOT), q["no"], len(lvs)))
+        else:
+            level_dist[lvs[0]] += 1
+    stats["学习层级分布"] = dict(sorted(level_dist.items()))
+    if dict(level_dist) != {"L1": 558, "L2": 915, "L3": 1168, "L4": 38}:
+        errors.append("学习层级分布异常：%s（改层级须同步题库/分层索引.md 与本校验）"
+                      % dict(sorted(level_dist.items())))
+    if not (ROOT / "题库" / "分层索引.md").exists():
+        errors.append("题库/分层索引.md 缺失")
     stats["分文件题量"] = per_file
     if "--json" in sys.argv:
         print(json.dumps({"stats": stats, "errors": errors},
