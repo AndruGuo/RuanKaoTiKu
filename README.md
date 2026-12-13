@@ -62,12 +62,14 @@
 
 ## 🚀 刷题指引（手把手，5 分钟开刷）
 
-**第一步：装 Obsidian（手机）**
-1. 打开 https://github.com/obsidianmd/obsidian-releases/releases （进不去多刷新几次）
-2. 最新版 Assets 里下载 **obsidian-x.x.x-arm64.apk**，安装（未知来源就允许）
+**第一步：装 Obsidian（分平台）**
+- **Android**：打开 https://github.com/obsidianmd/obsidian-releases/releases ，Assets 里下载 **obsidian-x.x.x-arm64.apk** 安装（未知来源就允许）；或应用商店安装。
+- **iOS（iPhone/iPad）**：App Store 搜索 **Obsidian** 安装（无 APK）；题库 ZIP 用「文件」App 解压后，在 Obsidian 中打开该文件夹为库。
+- **桌面端**：obsidian.md 下载安装，Git 克隆或下载 ZIP 解压后打开文件夹。
+- ⚠️ 真机状态如实标注：CQuiz 已做格式层模拟逐题验证，**桌面/Android/iOS 真机 UI 尚未完成实测**（见《题库/已知问题.md》#9），插件在各平台的实际表现以真机为准。
 
 **第二步：拿到题库**
-- 手机：本仓库页面 → Code → Download ZIP → ZArchiver 解压
+- 手机：本仓库页面 → Code → Download ZIP → 解压（Android 用 ZArchiver，iOS 用「文件」App）
 - 国内快：https://gitee.com/andruguo/RuanKaoTiKu
 - 国际：https://github.com/AndruGuo/RuanKaoTiKu
 
@@ -368,6 +370,8 @@ RuanKaoTiKu/
 | 来源等级分布 | A 0 / B 144 / C 374 / D 1092 / E 1173 | 见《题库/QID映射表.md》；整改四将 01–15 无出处「真题」1085 题降级待核（D），有年份场次 69 题归 B；A 为 0 表示无逐题可追溯官方公开原文 |
 | 答案核验率 / 解析核验率 | 全量独立复核清零（2783/2783，未独立复核 0） | 逐题独立推导（24 批 2330 题）＋程序化复算（解析算式 165 题）＋分层抽样 60 题＋疑误回归 12 题；属非官方复核，不等于官方标准答案核验，见《题库/复算与实测记录.md》 |
 | 独立复核状态 | 已复算 164 / 已抽检 2607 / 疑误回归 12 / 未独立复核 0 | QID 映射表 review_status 列，合计 2783；优先级 疑误回归＞已复算＞已抽检；算式检出 165＝已复算 164＋RK-0124（疑误回归优先归类），见 QUALITY_REPORT 对账 |
+
+> 注：「已抽检」为 review_status 历史字段名，实际含义为逐题独立推导复核（24 批 2330 题＋新题逐题验算），并非抽样检查；分层抽样 60 题是另一项独立工作。字段因兼容 exports 暂不改名。
 | 有效考纲覆盖 | 充足 62 / 基本 21 / 偏弱 0 / 极弱 0 / 未覆盖 0（/83） | 见《题库/覆盖对照表.md》第八节双层覆盖指标 |
 
 ### 下午案例小问统计（2026-12-13 下午重绘补齐后复算）
