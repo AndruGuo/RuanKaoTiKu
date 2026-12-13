@@ -228,6 +228,21 @@ def main():
                       str(len(all_q) - 23)):
             if token not in qr_text:
                 errors.append("QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
+        src_dist = stats.get("来源等级分布", {})
+        src_line = "| 来源等级 | A %d / B %d / C %d / D %d / E %d |" % (
+            src_dist.get("A", 0), src_dist.get("B", 0), src_dist.get("C", 0),
+            src_dist.get("D", 0), src_dist.get("E", 0))
+        if src_line not in qr_text:
+            errors.append("QUALITY_REPORT.md 来源等级分布与 QID 映射不一致"
+                          "（期望 %s，请重新生成）" % src_line)
+        rv_dist = stats.get("review_status分布", {})
+        rv_line = ("| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / "
+                   "未独立复核 %d |" % (rv_dist.get("已复算", 0),
+                   rv_dist.get("已抽检", 0), rv_dist.get("疑误回归", 0),
+                   rv_dist.get("未独立复核", 0)))
+        if rv_line not in qr_text:
+            errors.append("QUALITY_REPORT.md 独立复核状态与 QID 映射不一致"
+                          "（期望 %s，请重新生成）" % rv_line)
 
     expect_csv = {"all_questions.csv": len(all_q),
                   "answer_review.csv": len(all_q),
