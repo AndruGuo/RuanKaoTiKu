@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""RuanKaoTiKu 公开结构校验（无第三方依赖，Python 3.9+）。
+
+用法：python3 scripts/validate.py [--json]
+校验：上午选择题题号连续/4 选项/唯一标答/NOTE 考点+详解、题量对账
+（2511 + 自编 48 = 2559）、答案分布与长度线索、图片引用不断链且无孤儿、
+README/开始刷题本地链接与 cquiz 组卷入口可达、QID 映射唯一完整、
+下午案例大题计数（72 + 自编 1，补强 2 另计）。
+只读解析 Markdown 文本，不执行仓库内任何插件或代码。
+"""
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+QRE = re.compile(r"^(\d+)\. \[ \] (.*)$")
+ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
+IMGRE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+LINKRE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
+
+
+def question_files():
+    bank = ROOT / "题库"
+    core = sorted(bank.glob("[0-9][0-9]_*.md"))
+    recall = sorted((bank / "回忆版").glob("*.md"))
+    selfmade = sorted(bank.glob("自编模拟_*.md"))
+    return core, recall, selfmade
+
+
+def parse_questions(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    questions, errors, cur = [], [], None
+    for ln, line in enumerate(lines, 1):
+        m = QRE.match(line)
+        if m:
+            if cur:
+                questions.append(cur)
+            cur = {"no": int(m.group(1)), "stem": m.group(2), "opts": [],
+                   "note": "", "line": ln}
+            continue
+        if cur is None:
+            continue
+        m = ORE.match(line)
+        if m:
+            cur["opts"].append((int(m.group(1)), m.group(2) == "x", m.group(3)))
+        elif line.startswith("> [!NOTE]"):
+            cur["note"] = line
+    if cur:
+        questions.append(cur)
+    for i, q in enumerate(questions, 1):
+        tag = "%s#%d" % (path.relative_to(ROOT), q["no"])
+        if q["no"] != i:
+            errors.append("%s 题号不连续（期望 %d）" % (tag, i))
+        if len(q["opts"]) != 4 or [o[0] for o in q["opts"]] != [1, 2, 3, 4]:
+            errors.append("%s 选项数/编号异常：%d" % (tag, len(q["opts"])))
+        if sum(1 for o in q["opts"] if o[1]) != 1:
+            errors.append("%s 标答数不为 1" % tag)
+        if "【考点】" not in q["note"] or "【详解】" not in q["note"]:
+            errors.append("%s NOTE 缺【考点】或【详解】" % tag)
+        if not q["stem"].strip():
+            errors.append("%s 题干为空" % tag)
+    return questions, errors
+
+
+def main():
+    errors, stats = [], {}
+    core, recall, selfmade = question_files()
+    groups = {"知识域与新编特训模拟(01-29)": core, "回忆版": recall,
+              "自编模拟补强": selfmade}
+    all_q, per_file = [], {}
+    for name, files in groups.items():
+        n = 0
+        for f in files:
+            qs, errs = parse_questions(f)
+            errors += errs
+            per_file[str(f.relative_to(ROOT))] = len(qs)
+            n += len(qs)
+            all_q += [(f, q) for q in qs]
+        stats[name] = n
+    stats["上午选择题合计(含自编)"] = len(all_q)
+    if stats["知识域与新编特训模拟(01-29)"] + stats["回忆版"] != 2511:
+        errors.append("核心口径题量 != 2511")
+    if stats["自编模拟补强"] != 48 or len(all_q) != 2559:
+        errors.append("自编 48 / 合计 2559 对账失败")
+
+    dist = Counter()
+    longest = shortest = 0
+    for _, q in all_q:
+        if len(q["opts"]) != 4:
+            continue
+        ans = next(o for o in q["opts"] if o[1])
+        dist["ABCD"[ans[0] - 1]] += 1
+        lens = [len(o[2]) for o in q["opts"]]
+        if lens.count(max(lens)) == 1 and len(ans[2]) == max(lens):
+            longest += 1
+        if lens.count(min(lens)) == 1 and len(ans[2]) == min(lens):
+            shortest += 1
+    stats["答案分布"] = dict(sorted(dist.items()))
+    stats["唯一最长=标答"] = "%d (%.2f%%)" % (longest, longest / len(all_q) * 100)
+    stats["唯一最短=标答"] = "%d (%.2f%%)" % (shortest, shortest / len(all_q) * 100)
+
+    referenced = set()
+    for md in ROOT.rglob("*.md"):
+        if ".git" in md.parts:
+            continue
+        for ref in IMGRE.findall(md.read_text(encoding="utf-8", errors="ignore")):
+            ref = ref.split()[0].strip("<>")
+            if ref.startswith(("http://", "https://", "data:")):
+                continue
+            target = (md.parent / ref).resolve()
+            referenced.add(target)
+            if not target.exists():
+                errors.append("%s 图片断链：%s" % (md.relative_to(ROOT), ref))
+    orphans = []
+    for img in list((ROOT / "题库").rglob("*.png")) + list((ROOT / "题库").rglob("*.jpg")):
+        if img.resolve() not in referenced:
+            orphans.append(str(img.relative_to(ROOT)))
+    stats["图片孤儿"] = orphans
+    if orphans:
+        errors.append("图片孤儿 %d 张：%s" % (len(orphans), orphans))
+
+    for name in ("README.md", "开始刷题.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for ref in LINKRE.findall(text):
+            ref = ref.split()[0].strip("<>").split("#")[0]
+            if not ref or ref.startswith(("http://", "https://", "mailto:")):
+                continue
+            if not (ROOT / ref).exists():
+                errors.append("%s 本地链接失效：%s" % (name, ref))
+        for block in re.findall(r"```cquiz\n(.*?)```", text, re.S):
+            for m in re.finditer(r"@Set(?:All)?=\s*\(([^)]*)\)", block):
+                for entry in m.group(1).split(","):
+                    entry = entry.strip()
+                    if entry and not (ROOT / (entry + ".md")).exists() \
+                            and not (ROOT / entry).is_dir():
+                        errors.append("%s cquiz 入口不存在：%s" % (name, entry))
+
+    qid_file = ROOT / "题库" / "QID映射表.md"
+    if not qid_file.exists():
+        errors.append("题库/QID映射表.md 缺失")
+    else:
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \|",
+                          qid_file.read_text(encoding="utf-8"), re.M)
+        ids = [r[0] for r in rows]
+        expect = ["RK-%04d" % i for i in range(1, 2560)]
+        if ids != expect:
+            errors.append("QID 序列异常：共 %d 条，期望 RK-0001..RK-2559 连续唯一" % len(ids))
+        mapped = {(r[1].strip(), int(r[2])) for r in rows}
+        actual = {(str(f.relative_to(ROOT)), q["no"]) for f, q in all_q}
+        if mapped != actual:
+            errors.append("QID 映射与题目集合不一致：缺 %d 多 %d"
+                          % (len(actual - mapped), len(mapped - actual)))
+        stats["QID映射"] = len(rows)
+
+    aft = ROOT / "题库" / "下午案例"
+
+    def count_headings(fname, pat):
+        return len(re.findall(pat, (aft / fname).read_text(encoding="utf-8"), re.M))
+
+    real = sum(count_headings(f.name, r"^### 第\d题") for f in aft.glob("20*.md"))
+    recall_aft = count_headings("回忆版_2024上-2026下午案例.md",
+                                 r"^### (?:收录)?第\d题")
+    mock = sum(count_headings(f.name, r"^## 试题") for f in aft.glob("模拟案例*.md"))
+    self_aft = count_headings("自编模拟_下午案例.md", r"^## 试题")
+    extra = count_headings("2022年11月软件设计师下午真题及答案解析.md",
+                            r"^### 补强题")
+    stats["下午案例"] = {"真题": real, "回忆版": recall_aft, "模拟": mock,
+                         "合计72口径": real + recall_aft + mock,
+                         "自编另计": self_aft, "补强另计": extra}
+    if (real, recall_aft, mock, self_aft, extra) != (36, 18, 18, 1, 2):
+        errors.append("下午案例计数异常：%s" % stats["下午案例"])
+
+    stats["分文件题量"] = per_file
+    if "--json" in sys.argv:
+        print(json.dumps({"stats": stats, "errors": errors},
+                         ensure_ascii=False, indent=2))
+    else:
+        for k, v in stats.items():
+            if k != "分文件题量":
+                print("%s: %s" % (k, v))
+        if errors:
+            print("\nFAIL %d 项：" % len(errors))
+            for e in errors[:50]:
+                print(" -", e)
+        else:
+            print("\nPASS 全部结构校验通过")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
