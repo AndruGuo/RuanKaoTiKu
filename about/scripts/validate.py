@@ -6,7 +6,8 @@
 （核心 2511 + 自编 = 合计，与 QID 映射一致）、答案分布与长度线索、
 图片引用不断链且无孤儿、README/开始刷题本地链接与 cquiz 组卷入口可达、
 QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式）、
-about/exports 6 个 CSV 与 Markdown 重新生成结果逐字段一致、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
+about/exports 6 个生成 CSV 与 Markdown 重新生成结果逐字段一致、
+映射语义复核记录 mapping_audit.csv 与当前映射一致（误命中已移除）、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
 含已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录，不一致 FAIL，
 改题后先跑 sync_docs）、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
@@ -336,6 +337,37 @@ def main():
                           % "；".join(_diffs[:10]))
     except Exception as _exc:
         errors.append("exports 逐字段一致性检查异常：%r" % _exc)
+    # 映射语义复核记录：mapping_audit.csv 逐题判断与当前映射一致
+    _audit_path = ROOT / "about" / "exports" / "mapping_audit.csv"
+    if not _audit_path.exists():
+        errors.append("about/exports/mapping_audit.csv 缺失")
+    else:
+        with open(_audit_path, encoding="utf-8", newline="") as _fh:
+            _audit = list(csv.DictReader(_fh))
+        _cov = (ROOT / "题库" / "覆盖对照表.md").read_text(encoding="utf-8")
+        _mapped = {}
+        for _sid, _topic, _cnt, _lv, _qids in re.findall(
+                r"^\| (SYL-\d{2}) \| ([^|]+) \| (\d+) \| ([^|]+) \| ([^|]+) \|",
+                _cov, re.M):
+            _mapped[_sid] = set(_qids.strip().split("、"))
+        _bad = []
+        for _r in _audit:
+            if _r["judgment"] == "误命中" and \
+                    _r["qid"] in _mapped.get(_r["syllabus_id"], set()):
+                _bad.append("%s/%s 误命中未移除" % (_r["syllabus_id"], _r["qid"]))
+            if _r["judgment"] not in ("正确", "误命中"):
+                _bad.append("%s 判断值非法" % _r["qid"])
+        _cnt = Counter((_r["audit_date"], _r["judgment"]) for _r in _audit)
+        stats["映射复核记录"] = (
+            "%d 题次（2026-12-13 抽查 %d/误命中 %d；2026-12-14 复核 %d/误命中 %d）"
+            % (len(_audit),
+               _cnt[("2026-12-13", "正确")] + _cnt[("2026-12-13", "误命中")],
+               _cnt[("2026-12-13", "误命中")],
+               _cnt[("2026-12-14", "正确")] + _cnt[("2026-12-14", "误命中")],
+               _cnt[("2026-12-14", "误命中")]))
+        if _bad:
+            errors.append("mapping_audit.csv 与当前映射不一致：%s"
+                          % "；".join(_bad[:10]))
     level_dist = Counter()
     for f, q in all_q:
         lvs = re.findall(r"层级:(L[1-4])", q["note"])
