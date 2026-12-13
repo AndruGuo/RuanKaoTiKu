@@ -4,9 +4,9 @@
 
 ## 1. 代码与配置 — MIT License
 
-仓库根目录的 [LICENSE](LICENSE)（MIT）**仅适用于**：
+仓库根目录的 [LICENSE](../LICENSE)（MIT）**仅适用于**：
 
-- 质量校验脚本（`scripts/validate.py`，随本库分发）；
+- 质量校验脚本（`about/scripts/validate.py`，随本库分发）；
 - `.obsidian/` 目录下的仓库配置。
 
 ## 2. 题库内容 — 个人学习使用

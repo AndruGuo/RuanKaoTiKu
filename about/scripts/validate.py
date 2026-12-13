@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """RuanKaoTiKu 公开结构校验（无第三方依赖，Python 3.9+）。
 
-用法：python3 scripts/validate.py [--json]
+用法：python3 about/scripts/validate.py [--json]
 校验：上午选择题题号连续/4 选项/唯一标答/NOTE 考点+详解、题量对账
 （核心 2511 + 自编 = 合计，与 QID 映射一致）、答案分布与长度线索、
 图片引用不断链且无孤儿、README/开始刷题本地链接与 cquiz 组卷入口可达、
-QID 映射唯一完整、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 scripts/sync_docs.py --check，
+QID 映射唯一完整、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
 含已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录，不一致 FAIL，
 改题后先跑 sync_docs）、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
@@ -18,7 +18,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 QRE = re.compile(r"^(\d+)\. \[ \] (.*)$")
 ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 IMGRE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
@@ -196,9 +196,9 @@ def main():
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
     for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md",
-                "QUALITY_REPORT.md", "题库/报错与纠错.md", "题库/已知问题.md",
-                "scripts/gen_quality_report.py", "scripts/export_csv.py",
-                "scripts/gen_exam.py", "scripts/sync_docs.py"]:
+                "about/QUALITY_REPORT.md", "题库/报错与纠错.md", "题库/已知问题.md",
+                "about/scripts/gen_quality_report.py", "about/scripts/export_csv.py",
+                "about/scripts/gen_exam.py", "about/scripts/sync_docs.py"]:
         if not (ROOT / doc).exists():
             errors.append("%s 缺失" % doc)
     aft = ROOT / "题库" / "下午案例"
@@ -234,19 +234,19 @@ def main():
     stats["重复组定性"] = dict(review)
     if dict(review) != {"同源同题": 18, "有效变式": 3, "无效重复": 2}:
         errors.append("重复题清单定性列异常：%s" % dict(review))
-    qr = ROOT / "QUALITY_REPORT.md"
+    qr = ROOT / "about" / "QUALITY_REPORT.md"
     if qr.exists():
         qr_text = qr.read_text(encoding="utf-8")
         for token in (str(len(all_q)), str(len(all_q) - 4),
                       str(len(all_q) - 23)):
             if token not in qr_text:
-                errors.append("QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
+                errors.append("about/QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
         src_dist = stats.get("来源等级分布", {})
         src_line = "| 来源等级 | A %d / B %d / C %d / D %d / E %d |" % (
             src_dist.get("A", 0), src_dist.get("B", 0), src_dist.get("C", 0),
             src_dist.get("D", 0), src_dist.get("E", 0))
         if src_line not in qr_text:
-            errors.append("QUALITY_REPORT.md 来源等级分布与 QID 映射不一致"
+            errors.append("about/QUALITY_REPORT.md 来源等级分布与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % src_line)
         rv_dist = stats.get("review_status分布", {})
         rv_line = ("| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / "
@@ -254,7 +254,7 @@ def main():
                    rv_dist.get("已抽检", 0), rv_dist.get("疑误回归", 0),
                    rv_dist.get("未独立复核", 0)))
         if rv_line not in qr_text:
-            errors.append("QUALITY_REPORT.md 独立复核状态与 QID 映射不一致"
+            errors.append("about/QUALITY_REPORT.md 独立复核状态与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % rv_line)
         mt_dist = stats.get("review_methods分布", {})
         mt_line = ("| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / "
@@ -263,7 +263,7 @@ def main():
                        mt_dist.get("抽样", 0), mt_dist.get("编写验算", 0),
                        mt_dist.get("疑误回归", 0)))
         if mt_line not in qr_text:
-            errors.append("QUALITY_REPORT.md 复核方法与 QID 映射不一致"
+            errors.append("about/QUALITY_REPORT.md 复核方法与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % mt_line)
 
     expect_csv = {"all_questions.csv": len(all_q),
@@ -272,15 +272,15 @@ def main():
                   "case_completeness.csv": 75, "issue_list.csv": 11}
     stats["exports行数"] = {}
     for name, expect_n in expect_csv.items():
-        path = ROOT / "exports" / name
+        path = ROOT / "about" / "exports" / name
         if not path.exists():
-            errors.append("exports/%s 缺失（运行 scripts/export_csv.py 生成）" % name)
+            errors.append("about/exports/%s 缺失（运行 about/scripts/export_csv.py 生成）" % name)
             continue
         with open(path, encoding="utf-8", newline="") as fh:
             n = sum(1 for _ in csv.reader(fh)) - 1
         stats["exports行数"][name] = n
         if n != expect_n:
-            errors.append("exports/%s 行数 %d != %d" % (name, n, expect_n))
+            errors.append("about/exports/%s 行数 %d != %d" % (name, n, expect_n))
     level_dist = Counter()
     for f, q in all_q:
         lvs = re.findall(r"层级:(L[1-4])", q["note"])
@@ -297,7 +297,7 @@ def main():
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
-            "sync_docs", ROOT / "scripts" / "sync_docs.py")
+            "sync_docs", ROOT / "about" / "scripts" / "sync_docs.py")
         sync_docs = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(sync_docs)
         rendered, sync_warnings = sync_docs.render_all(sync_docs.collect())
@@ -307,7 +307,7 @@ def main():
             else "FAIL %s" % (stale + sync_warnings)
         if stale or sync_warnings:
             errors.append("文档统计口径与题库数据不一致：%s（运行 "
-                          "python3 scripts/sync_docs.py 同步）"
+                          "python3 about/scripts/sync_docs.py 同步）"
                           % "、".join(stale + sync_warnings))
     except Exception as exc:
         errors.append("文档口径一致性检查异常：%r" % exc)

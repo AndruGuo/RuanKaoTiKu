@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""生成 QUALITY_REPORT.md：扫描实际文件生成唯一统计口径（无第三方依赖）。
+"""生成 about/QUALITY_REPORT.md：扫描实际文件生成唯一统计口径（无第三方依赖）。
 
-用法：python3 scripts/gen_quality_report.py
+用法：python3 about/scripts/gen_quality_report.py
 只读解析 Markdown 文本，不执行仓库内插件。生成报告中的 commit 为生成时
 本地 HEAD（报告本身入库后 commit 前进一位，属正常自引用时差）。
 """
@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 QRE = re.compile(r"^(\d+)\. \[ \] (.*)$")
 ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 
@@ -115,8 +115,8 @@ def main():
     lines = [
         "# QUALITY_REPORT 题库质量报告（自动生成）",
         "",
-        "> 由 `scripts/gen_quality_report.py` 扫描实际文件生成，是全库统计的唯一口径；"
-        "README/CHANGELOG 数字应与本报告一致，不一致时以重新生成结果为准并同步文档。",
+        "> 由 `about/scripts/gen_quality_report.py` 扫描实际文件生成，是全库统计的唯一口径；"
+        "README/about/CHANGELOG.md 数字应与本报告一致，不一致时以重新生成结果为准并同步文档。",
         "",
         "| 项目 | 值 |",
         "|---|---|",
@@ -196,15 +196,15 @@ def main():
         "## 复现",
         "",
         "```bash",
-        "python3 scripts/sync_docs.py           # 文档数字自动同步（改题后先跑）",
-        "python3 scripts/validate.py            # 结构校验（含文档口径一致性）",
-        "python3 scripts/gen_quality_report.py  # 重新生成本报告",
-        "python3 scripts/gen_exam.py --count 40 --seed 20261213  # 随机组卷（排除重复组同现）",
+        "python3 about/scripts/sync_docs.py           # 文档数字自动同步（改题后先跑）",
+        "python3 about/scripts/validate.py            # 结构校验（含文档口径一致性）",
+        "python3 about/scripts/gen_quality_report.py  # 重新生成本报告",
+        "python3 about/scripts/gen_exam.py --count 40 --seed 20261213  # 随机组卷（排除重复组同现）",
         "```",
         "",
     ]
-    (ROOT / "QUALITY_REPORT.md").write_text("\n".join(lines), encoding="utf-8")
-    print("QUALITY_REPORT.md 已生成：原始 %d / 完全重复剔除后 %d / 近重复合并后 %d / 独立能力点 %d"
+    (ROOT / "about" / "QUALITY_REPORT.md").write_text("\n".join(lines), encoding="utf-8")
+    print("about/QUALITY_REPORT.md 已生成：原始 %d / 完全重复剔除后 %d / 近重复合并后 %d / 独立能力点 %d"
           % (total, total - exact, total - len(dup_rows), len(points)))
 
 

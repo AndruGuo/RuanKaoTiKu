@@ -1,12 +1,12 @@
 # QUALITY_REPORT 题库质量报告（自动生成）
 
-> 由 `scripts/gen_quality_report.py` 扫描实际文件生成，是全库统计的唯一口径；README/CHANGELOG 数字应与本报告一致，不一致时以重新生成结果为准并同步文档。
+> 由 `about/scripts/gen_quality_report.py` 扫描实际文件生成，是全库统计的唯一口径；README/about/CHANGELOG.md 数字应与本报告一致，不一致时以重新生成结果为准并同步文档。
 
 | 项目 | 值 |
 |---|---|
 | 分支 | main |
-| 生成时本地 HEAD | `d67da75e4dcdabd027726c32fb8dabff5925bfe7`（报告入库后 commit 前进一位，属自引用时差） |
-| 生成时间 | 2026-12-13 22:12 CST |
+| 生成时本地 HEAD | `ba769302dcdd83ea1f5e8b6494ea5a16245401c6`（报告入库后 commit 前进一位，属自引用时差） |
+| 生成时间 | 2026-12-13 22:17 CST |
 | 检查范围 | 本脚本自动检查：上午选择题全库结构/标签/QID/重复清单/下午案例标识（脚本本身不逐题验答案）；全库答案已另行逐题独立推导清零（已复算 164＋已抽检 2607＝分批推导 2330＋抽样归入 53＋自编验算 224＋疑误回归 12，未独立复核 0）；逐题推导≠全量程序执行验证，属非官方复核 |
 | 未检查项 | Obsidian 真机 UI 未测；新版考纲未逐条适配；来源授权多为不明（答案与解析已逐题独立推导（非全量程序执行、非官方核验）） |
 
@@ -59,8 +59,8 @@ review_methods 为逐题多值方法标注（QID 映射表末列）：独立推�
 ## 复现
 
 ```bash
-python3 scripts/sync_docs.py           # 文档数字自动同步（改题后先跑）
-python3 scripts/validate.py            # 结构校验（含文档口径一致性）
-python3 scripts/gen_quality_report.py  # 重新生成本报告
-python3 scripts/gen_exam.py --count 40 --seed 20261213  # 随机组卷（排除重复组同现）
+python3 about/scripts/sync_docs.py           # 文档数字自动同步（改题后先跑）
+python3 about/scripts/validate.py            # 结构校验（含文档口径一致性）
+python3 about/scripts/gen_quality_report.py  # 重新生成本报告
+python3 about/scripts/gen_exam.py --count 40 --seed 20261213  # 随机组卷（排除重复组同现）
 ```

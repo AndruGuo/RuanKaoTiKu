@@ -2,21 +2,21 @@
 """RuanKaoTiKu 文档统计自动同步（无第三方依赖，Python 3.9+）。
 
 用法：
-  python3 scripts/sync_docs.py           # 同步全部文档数字 + 重新生成
-                                         # QUALITY_REPORT.md 与 exports/*.csv
-  python3 scripts/sync_docs.py --check   # 只核对不写文件；有口径差退出码 1
+  python3 about/scripts/sync_docs.py           # 同步全部文档数字 + 重新生成
+                                         # about/QUALITY_REPORT.md 与 about/exports/*.csv
+  python3 about/scripts/sync_docs.py --check   # 只核对不写文件；有口径差退出码 1
 
 维护流程：增删/修改题目后先更新 QID 映射表（新题续编 QID、来源等级、
-review_status），再运行本脚本，最后运行 scripts/validate.py。
+review_status），再运行本脚本，最后运行 about/scripts/validate.py。
 本脚本从题库 Markdown 与 QID 映射表实际数据计算：题量（核心/自编/合计）、
 来源等级、review_status、学习层级、答案分布与长度线索、难度/认知、
 独立能力点、重复组、考纲覆盖分级、30 档案关联题量与各层分布及缺口，
 并回写 README.md、开始刷题.md、题库/分层索引.md、题库/知识点档案/
 （索引与各档案「共 N 题」）、题库/QID映射表.md 表头、题库/已知问题.md、
 题库/重复题清单.md、题库/来源与版权台账.md、题库/覆盖对照表.md 表头、
-题库/复算与实测记录.md 最新复验节、scripts/gen_exam.py
-说明文字中的数字；QUALITY_REPORT.md 与 exports/ 由既有生成脚本重建。
-历史记录（CHANGELOG、复算快照等带时间语境的数字）不改动。
+题库/复算与实测记录.md 最新复验节、about/scripts/gen_exam.py
+说明文字中的数字；about/QUALITY_REPORT.md 与 about/exports/ 由既有生成脚本重建。
+历史记录（about/CHANGELOG.md、复算快照等带时间语境的数字）不改动。
 只读解析 Markdown 文本，不执行仓库内任何插件。
 """
 import re
@@ -25,7 +25,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 QRE = re.compile(r"^(\d+)\. \[ \] (.*)$")
 ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 QID_ROW = re.compile(
@@ -176,8 +176,8 @@ def stats_block(s):
     cov_txt = ("充足 %d / 基本 %d / 偏弱 %d / 极弱 %d / 未覆盖 %d（/83）"
                % cov) if cov else "见覆盖对照表"
     return "\n".join([
-        "<!-- SYNC:STATS 由 scripts/sync_docs.py 自动生成，勿手改；"
-        "改题后运行 python3 scripts/sync_docs.py && python3 scripts/validate.py -->",
+        "<!-- SYNC:STATS 由 about/scripts/sync_docs.py 自动生成，勿手改；"
+        "改题后运行 python3 about/scripts/sync_docs.py && python3 about/scripts/validate.py -->",
         "",
         "| 自动同步统计 | 值 |",
         "|---|---|",
@@ -364,10 +364,10 @@ def render_layers(text, s, warnings):
         warnings.append("题库/分层索引.md 分布表未匹配")
     missing_l4 = sum(1 for a in s["archives"] if a["levels"]["L4"] == 0)
     text, n = re.subn(
-        r"(?:L4 明显稀缺（\d+ 题）：|L4 综合 \d+ 题（[\d.]+%）：).*?见下方缺口清单(?:（由 scripts/sync_docs\.py 按档案关联 QID 自动计算）)?。",
+        r"(?:L4 明显稀缺（\d+ 题）：|L4 综合 \d+ 题（[\d.]+%）：).*?见下方缺口清单(?:（由 about/scripts/sync_docs\.py 按档案关联 QID 自动计算）)?。",
         "L4 综合 %d 题（%s）：上午选择题以单点设问为主，综合能力主要靠下午案例"
         "与变式题训练；核心 30 档案中 L4 缺失 %d 个，见下方缺口清单"
-        "（由 scripts/sync_docs.py 按档案关联 QID 自动计算）。"
+        "（由 about/scripts/sync_docs.py 按档案关联 QID 自动计算）。"
         % (lv["L4"], pct(lv["L4"], t), missing_l4), text, flags=re.S)
     if not n:
         warnings.append("题库/分层索引.md L4 说明未匹配")
@@ -390,7 +390,7 @@ def render_layers(text, s, warnings):
     gap = "\n".join([
         "## 缺口清单（自动计算）", "",
         "判定口径：L4=0 为综合缺失；L1<3 / L2<3 / L3<5 为该层偏薄。"
-        "30 个档案中 **%d 个 L4 缺失**。本节由 `scripts/sync_docs.py` "
+        "30 个档案中 **%d 个 L4 缺失**。本节由 `about/scripts/sync_docs.py` "
         "按档案关联 QID 与层级标签自动生成，勿手改。" % missing_l4, "",
     ] + (lines if lines else ["- 无缺口：30 个档案四层齐备且不薄。"]) + [
         "",
@@ -467,7 +467,7 @@ def render_gen_exam(text, s, warnings):
          "补强 %d 题；--include-selfmade" % s["selfmade"]),
         (r"并入自编模拟补强 \d+ 题", "并入自编模拟补强 %d 题" % s["selfmade"]),
     ]
-    return sub_all(text, pairs, "scripts/gen_exam.py", warnings)
+    return sub_all(text, pairs, "about/scripts/gen_exam.py", warnings)
 
 
 def render_dup(text, s, warnings):
@@ -546,7 +546,7 @@ def render_known(text, s, warnings):
 def render_recheck(text, s, warnings):
     t, src, rv, lv = s["total"], s["source"], s["review"], s["levels"]
     block = "\n".join([
-        "<!-- SYNC:LATEST 由 scripts/sync_docs.py 自动生成，勿手改 -->",
+        "<!-- SYNC:LATEST 由 about/scripts/sync_docs.py 自动生成，勿手改 -->",
         "",
         "## 2026-12-13 P0 文档治理收尾复验（当前全库 %d 题）" % t,
         "",
@@ -556,7 +556,7 @@ def render_recheck(text, s, warnings):
         "L3 %d / L4 %d。" % (t, s["core_total"], s["selfmade"], src["A"],
                              src["B"], src["C"], src["D"], src["E"],
                              lv["L1"], lv["L2"], lv["L3"], lv["L4"]),
-        "- 全库复验：`scripts/validate.py` PASS（含文档口径一致性，"
+        "- 全库复验：`about/scripts/validate.py` PASS（含文档口径一致性，"
         "已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录均纳入）；"
         "CQuiz 模拟逐题验证 %d/%d（4 选项、唯一标答、NOTE 考点+详解+层级、"
         "组卷入口可达、图片 0 断链）；未独立复核 %d。"
@@ -607,7 +607,7 @@ def render_all(s):
         ("题库/分层索引.md", render_layers),
         ("题库/知识点档案/README.md", render_archive_index),
         ("题库/QID映射表.md", render_qid_header),
-        ("scripts/gen_exam.py", render_gen_exam),
+        ("about/scripts/gen_exam.py", render_gen_exam),
         ("题库/已知问题.md", render_known),
         ("题库/重复题清单.md", render_dup),
         ("题库/来源与版权台账.md", render_copyright),
@@ -638,14 +638,14 @@ def main():
         print("警告：%s" % w)
     if check:
         if changed or warnings:
-            print("FAIL 文档口径不一致，需运行 scripts/sync_docs.py：%s"
+            print("FAIL 文档口径不一致，需运行 about/scripts/sync_docs.py：%s"
                   % "、".join(changed))
             return 1
         print("PASS 文档口径与题库数据一致（合计 %d 题）" % s["total"])
         return 0
     print("已同步 %d 个文件：%s" % (len(changed), "、".join(changed) or "无变化"))
     for script in ("gen_quality_report.py", "export_csv.py"):
-        r = subprocess.run([sys.executable, str(ROOT / "scripts" / script)],
+        r = subprocess.run([sys.executable, str(ROOT / "about" / "scripts" / script)],
                            capture_output=True, text=True)
         print(r.stdout.strip())
         if r.returncode:

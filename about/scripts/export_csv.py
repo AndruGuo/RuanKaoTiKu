@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """RuanKaoTiKu 机器可读 CSV 导出（无第三方依赖，Python 3.9+）。
 
-用法：python3 scripts/export_csv.py
-从仓库 Markdown 实际文件导出 exports/ 下 6 个 CSV：
+用法：python3 about/scripts/export_csv.py
+从仓库 Markdown 实际文件导出 about/exports/ 下 6 个 CSV：
 all_questions / answer_review / syllabus_mapping / duplicate_review /
 case_completeness / issue_list。数据据现有文档如实导出，缺失填 unknown/未核，
 不编造。只读解析 Markdown，不执行仓库内插件。
@@ -11,8 +11,8 @@ import csv
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "exports"
+ROOT = Path(__file__).resolve().parent.parent.parent
+OUT = ROOT / "about" / "exports"
 QRE = re.compile(r"^(\d+)\. \[ \] (.*)$")
 ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 

@@ -5,11 +5,11 @@ CQuiz 组卷参数没有按 duplicate_group 排除同组题的功能，本脚本
 补上：从 QID 映射表抽题，同一 duplicate_group 最多抽 1 题。
 
 用法示例：
-  python3 scripts/gen_exam.py --count 40 --seed 20261213
-  python3 scripts/gen_exam.py --count 75 --seed 1 --domain 01-15
-  python3 scripts/gen_exam.py --count 40 --seed 42 --grades B,C
-  python3 scripts/gen_exam.py --count 40 --seed 42 --include-selfmade
-  python3 scripts/gen_exam.py --count 20 --seed 1 --levels L3,L4 --include-selfmade
+  python3 about/scripts/gen_exam.py --count 40 --seed 20261213
+  python3 about/scripts/gen_exam.py --count 75 --seed 1 --domain 01-15
+  python3 about/scripts/gen_exam.py --count 40 --seed 42 --grades B,C
+  python3 about/scripts/gen_exam.py --count 40 --seed 42 --include-selfmade
+  python3 about/scripts/gen_exam.py --count 20 --seed 1 --levels L3,L4 --include-selfmade
 
 --levels 按学习层级过滤（L1 入门/L2 理解/L3 应用/L4 综合，层级见
 题库/分层索引.md；L4 全库仅 40 题且多在自编/回忆版，分层组卷建议带
@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 ROW = re.compile(
     r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| [^|]+ \| [^|]+ "
     r"\| [^|]+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")
