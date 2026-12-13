@@ -173,7 +173,9 @@ def main():
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
-    for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md"]:
+    for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md",
+                "QUALITY_REPORT.md", "题库/报错与纠错.md",
+                "scripts/gen_quality_report.py"]:
         if not (ROOT / doc).exists():
             errors.append("%s 缺失" % doc)
     aft = ROOT / "题库" / "下午案例"
@@ -193,6 +195,28 @@ def main():
                          "自编另计": self_aft, "补强另计": extra}
     if (real, recall_aft, mock, self_aft, extra) != (36, 18, 18, 1, 2):
         errors.append("下午案例计数异常：%s" % stats["下午案例"])
+
+    labels = Counter()
+    for f in aft.glob("*.md"):
+        labels.update(re.findall(
+            r"【案例标识】(完整原题|原题转录|回忆版完整|缺图重绘|缺题干|仅考点|自编模拟)",
+            f.read_text(encoding="utf-8")))
+    stats["下午案例标识"] = dict(labels)
+    expect_labels = {"原题转录": 32, "回忆版完整": 8, "缺图重绘": 9,
+                     "缺题干": 5, "自编模拟": 21}
+    if dict(labels) != expect_labels:
+        errors.append("下午案例标识计数异常：%s" % dict(labels))
+    dup_text = (ROOT / "题库" / "重复题清单.md").read_text(encoding="utf-8")
+    review = Counter(re.findall(r"\| (同源同题|有效变式|无效重复) \|", dup_text))
+    stats["重复组定性"] = dict(review)
+    if dict(review) != {"同源同题": 18, "有效变式": 3, "无效重复": 2}:
+        errors.append("重复题清单定性列异常：%s" % dict(review))
+    qr = ROOT / "QUALITY_REPORT.md"
+    if qr.exists():
+        qr_text = qr.read_text(encoding="utf-8")
+        for token in ("2559", "2555", "2536"):
+            if token not in qr_text:
+                errors.append("QUALITY_REPORT.md 缺题量口径 %s（请重新生成）" % token)
 
     stats["分文件题量"] = per_file
     if "--json" in sys.argv:
