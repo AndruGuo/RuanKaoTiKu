@@ -141,7 +141,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (DUP-\d{3}|—) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         expect = ["RK-%04d" % i for i in range(1, 2560)]
@@ -156,7 +156,7 @@ def main():
         from collections import Counter as _C
         stats["来源等级分布"] = dict(sorted(_C(r[3] for r in rows).items()))
         valid_st = {"official_public", "circulated", "recollection",
-                    "recollection_doubtful", "self_written"}
+                    "recollection_doubtful", "self_written", "unknown"}
         bad = [r[0] for r in rows if r[4] not in valid_st]
         if bad:
             errors.append("QID source_type 非法：%s" % bad[:10])
@@ -166,13 +166,16 @@ def main():
         else:
             listed = set(re.findall(r"^\| (DUP-\d{3}) \|",
                                     dup_file.read_text(encoding="utf-8"), re.M))
-            used = {r[5] for r in rows if r[5] != "—"}
+            used = {r[7] for r in rows if r[7] != "—"}
             if listed != used:
                 errors.append("duplicate_group 引用不一致：清单 %s / 映射表 %s"
                               % (sorted(listed - used), sorted(used - listed)))
             stats["duplicate_group组数"] = len(used)
-            stats["重复涉及题"] = sum(1 for r in rows if r[5] != "—")
+            stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
+    for doc in ["题库/来源与版权台账.md", "题库/复算与实测记录.md"]:
+        if not (ROOT / doc).exists():
+            errors.append("%s 缺失" % doc)
     aft = ROOT / "题库" / "下午案例"
 
     def count_headings(fname, pat):
