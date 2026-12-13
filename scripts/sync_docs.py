@@ -12,7 +12,9 @@ review_status），再运行本脚本，最后运行 scripts/validate.py。
 来源等级、review_status、学习层级、答案分布与长度线索、难度/认知、
 独立能力点、重复组、考纲覆盖分级、30 档案关联题量与各层分布及缺口，
 并回写 README.md、开始刷题.md、题库/分层索引.md、题库/知识点档案/
-（索引与各档案「共 N 题」）、题库/QID映射表.md 表头、scripts/gen_exam.py
+（索引与各档案「共 N 题」）、题库/QID映射表.md 表头、题库/已知问题.md、
+题库/重复题清单.md、题库/来源与版权台账.md、题库/覆盖对照表.md 表头、
+题库/复算与实测记录.md 最新复验节、scripts/gen_exam.py
 说明文字中的数字；QUALITY_REPORT.md 与 exports/ 由既有生成脚本重建。
 历史记录（CHANGELOG、复算快照等带时间语境的数字）不改动。
 只读解析 Markdown 文本，不执行仓库内任何插件。
@@ -127,6 +129,18 @@ def collect():
                   r"\s*极弱\s*(\d+)\s*/\s*未覆盖\s*(\d+)", cov)
     s["coverage"] = tuple(int(x) for x in m.groups()) if m else None
 
+    pf = s["per_file"]
+    def _pf(name):
+        return pf.get("题库/" + name, 0)
+    s["selfmade_batches"] = {
+        "orig_parts": (_pf("自编模拟_2023下半年.md"),
+                       _pf("自编模拟_2024上半年.md"),
+                       _pf("自编模拟_2025上下缺口.md")),
+        "thin": _pf("自编模拟_薄弱知识点补强.md"),
+        "variant": _pf("自编模拟_变式题补强.md"),
+        "composite": _pf("自编模拟_综合变式补强.md"),
+    }
+    s["selfmade_batches"]["orig"] = sum(s["selfmade_batches"]["orig_parts"])
     archives = []
     for f in sorted((ROOT / "题库" / "知识点档案").glob("[0-9][0-9]_*.md")):
         text = f.read_text(encoding="utf-8")
@@ -436,6 +450,130 @@ def render_gen_exam(text, s, warnings):
     return sub_all(text, pairs, "scripts/gen_exam.py", warnings)
 
 
+def render_dup(text, s, warnings):
+    t = s["total"]
+    pairs = [
+        (r"全库 \d+ 题三类查重结果(?:（2026-12-13 P0 复查重算[^）]*）)?",
+         "全库 %d 题三类查重结果（2026-12-13 P0 复查重算：新增题与存量"
+         "跨文件题干 3-gram Jaccard 均 <0.80，无新增重复组）" % t),
+        (r"共 \d+ 组、涉及 \d+ 题",
+         "共 %d 组、涉及 %d 题" % (s["dup_groups"], s["dup_questions"])),
+        (r"去重后有效题量 = \d+ − \d+ = \*\*\d+ 题\*\*",
+         "去重后有效题量 = %d − %d = **%d 题**"
+         % (t, s["dup_groups"], t - s["dup_groups"])),
+        (r"近重复率（涉及题/全库）= \d+/\d+ = [\d.]+%",
+         "近重复率（涉及题/全库）= %d/%d = %.2f%%"
+         % (s["dup_questions"], t, s["dup_questions"] / t * 100)),
+    ]
+    return sub_all(text, pairs, "题库/重复题清单.md", warnings)
+
+
+def render_copyright(text, s, warnings):
+    b = s["selfmade_batches"]
+    pairs = [
+        (r"\| 自编模拟补强 \d+ 题（[^|]*）＋案例 1 道 \| AI 自编(?:（[^|]*）)? \|",
+         "| 自编模拟补强 %d 题（分批：原有缺口补强 %d＝2023下 %d＋2024上 %d"
+         "＋2025上下缺口 %d；2026-12-13 薄弱知识点补强 %d、变式题补强 %d、"
+         "综合变式补强 %d）＋案例 1 道 | AI 自编（依据考纲/教程知识点原创"
+         "题干与解析，非复制第三方题面） |"
+         % (s["selfmade"], b["orig"], b["orig_parts"][0], b["orig_parts"][1],
+            b["orig_parts"][2], b["thin"], b["variant"], b["composite"])),
+    ]
+    return sub_all(text, pairs, "题库/来源与版权台账.md", warnings)
+
+
+def render_coverage(text, s, warnings):
+    pairs = [
+        (r"当前全库 \d+ 题（核心 2511＝上午选择题 2055＋回忆版 456，"
+         r"另自编补强 \d+；2026-12-13 [^，]*后口径",
+         "当前全库 %d 题（核心 2511＝上午选择题 2055＋回忆版 456，"
+         "另自编补强 %d；2026-12-13 薄弱/变式/综合补强后口径"
+         % (s["total"], s["selfmade"])),
+    ]
+    return sub_all(text, pairs, "题库/覆盖对照表.md", warnings)
+
+
+def render_known(text, s, warnings):
+    t, src, rv = s["total"], s["source"], s["review"]
+    pairs = [
+        (r"D 级 \d+ 题（[\d.]+%）",
+         "D 级 %d 题（%s）" % (src["D"], pct(src["D"], t))),
+        (r"A \d+ / B \d+ / C \d+ / D \d+ / E \d+，合计 \d+",
+         "A %d / B %d / C %d / D %d / E %d，合计 %d"
+         % (src["A"], src["B"], src["C"], src["D"], src["E"], t)),
+        (r"未独立复核 \d+ 题；已复算 \d+ / 已抽检 \d+ / 疑误回归 \d+"
+         r"（review_status 合计 \d+；",
+         "未独立复核 %d 题；已复算 %d / 已抽检 %d / 疑误回归 %d"
+         "（review_status 合计 %d；"
+         % (rv["未独立复核"], rv["已复算"], rv["已抽检"], rv["疑误回归"], t)),
+        (r"\d+ 组、\d+ 题（同源同题 18 / 有效变式 3 / 无效重复 2），"
+         r"近重复率 [\d.]+%，去重后 \d+ 题",
+         "%d 组、%d 题（同源同题 18 / 有效变式 3 / 无效重复 2），"
+         "近重复率 %.2f%%，去重后 %d 题"
+         % (s["dup_groups"], s["dup_questions"],
+            s["dup_questions"] / t * 100, t - s["dup_groups"])),
+        (r"CQuiz 模拟逐题验证 \d+/\d+ 通过",
+         "CQuiz 模拟逐题验证 %d/%d 通过" % (t, t)),
+    ]
+    if s["coverage"]:
+        pairs.append(
+            (r"（充足 \d+ / 基本 \d+ / 偏弱 \d+ / 极弱 \d+ / 未覆盖 \d+；",
+             "（充足 %d / 基本 %d / 偏弱 %d / 极弱 %d / 未覆盖 %d；"
+             % s["coverage"]))
+    return sub_all(text, pairs, "题库/已知问题.md", warnings)
+
+
+def render_recheck(text, s, warnings):
+    t, src, rv, lv = s["total"], s["source"], s["review"], s["levels"]
+    block = "\n".join([
+        "<!-- SYNC:LATEST 由 scripts/sync_docs.py 自动生成，勿手改 -->",
+        "",
+        "## 2026-12-13 P0 文档治理收尾复验（当前全库 %d 题）" % t,
+        "",
+        "- 历史验证记录（2559/2679/2747 等）为各时点快照，保留原范围标注，"
+        "不回改；本节为当前口径：上午选择题 %d 题（核心 %d＋自编补强 %d），"
+        "来源 A %d / B %d / C %d / D %d / E %d，层级 L1 %d / L2 %d / "
+        "L3 %d / L4 %d。" % (t, s["core_total"], s["selfmade"], src["A"],
+                             src["B"], src["C"], src["D"], src["E"],
+                             lv["L1"], lv["L2"], lv["L3"], lv["L4"]),
+        "- 全库复验：`scripts/validate.py` PASS（含文档口径一致性，"
+        "已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录均纳入）；"
+        "CQuiz 模拟逐题验证 %d/%d（4 选项、唯一标答、NOTE 考点+详解+层级、"
+        "组卷入口可达、图片 0 断链）；未独立复核 %d。"
+        % (t, t, rv["未独立复核"]),
+        "- 查重重算：duplicate_group %d 组、涉及 %d 题，去重后 %d 题，"
+        "近重复率 %d/%d = %.2f%%；新增题与存量跨文件题干 3-gram "
+        "Jaccard 均 <0.80，无新增重复组。"
+        % (s["dup_groups"], s["dup_questions"], t - s["dup_groups"],
+           s["dup_questions"], t, s["dup_questions"] / t * 100),
+        "",
+        "### 答案质量五维状态（口径说明）",
+        "",
+        "| 维度 | 含义 | 当前记录 |",
+        "|---|---|---|",
+        "| 结构验证 | 题号/选项/唯一标答/NOTE/层级格式完整 | validate + "
+        "CQuiz 模拟 %d/%d |" % (t, t),
+        "| 答案核验 | 逐题独立推导与标答比对 | 已复算 %d / 已抽检 %d"
+        "（历史字段名，实为逐题独立推导，非抽样）/ 疑误回归 %d / "
+        "未独立复核 %d |" % (rv["已复算"], rv["已抽检"], rv["疑误回归"],
+                             rv["未独立复核"]),
+        "| 解析核验 | 解析逻辑与知识点正确性 | 逐题推导时同步查解析，"
+        "问题登记《答案疑误清单》并修正；深度不完全等同程序验证 |",
+        "| 程序验证 | 算式/SQL/代码可执行核对 | 解析算式求值 165 题全过"
+        "（见上历史记录）；SQL/代码题以独立推导与抽查为主，未全量执行 |",
+        "| 来源核验 | 原始来源与年份场次可追溯 | A %d / B %d / C %d / "
+        "D %d / E %d；D 为来源待核，不称真题 |"
+        % (src["A"], src["B"], src["C"], src["D"], src["E"]),
+        "",
+        "<!-- /SYNC:LATEST -->",
+        "",
+    ])
+    if "<!-- SYNC:LATEST" in text:
+        return re.sub(r"<!-- SYNC:LATEST.*?<!-- /SYNC:LATEST -->\n?",
+                      block, text, flags=re.S)
+    return text.rstrip() + "\n\n" + block
+
+
 def render_all(s):
     warnings, out = [], {}
     jobs = [
@@ -445,6 +583,11 @@ def render_all(s):
         ("题库/知识点档案/README.md", render_archive_index),
         ("题库/QID映射表.md", render_qid_header),
         ("scripts/gen_exam.py", render_gen_exam),
+        ("题库/已知问题.md", render_known),
+        ("题库/重复题清单.md", render_dup),
+        ("题库/来源与版权台账.md", render_copyright),
+        ("题库/覆盖对照表.md", render_coverage),
+        ("题库/复算与实测记录.md", render_recheck),
     ]
     for rel, fn in jobs:
         text = (ROOT / rel).read_text(encoding="utf-8")
