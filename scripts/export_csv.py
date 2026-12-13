@@ -152,17 +152,16 @@ def main():
         for i in range(1, len(parts), 2):
             title, body = parts[i].lstrip("# ").strip(), parts[i + 1]
             m = re.search(r"【案例标识】(完整原题|原题转录|回忆版完整|"
-                          r"缺图重绘|缺题干|仅考点|自编模拟)", body)
+                          r"缺图重绘|缺题干|重构可作答|仅考点|自编模拟)", body)
             if not m:
                 continue
             note_m = re.search(r"【完整性状态】([^\n]+)", body)
             case_rows.append({
                 "file": str(f.relative_to(ROOT)), "case_title": title,
                 "label": m.group(1),
-                # 与 README 五分项对账：缺题干 5 + 缺图重绘中带完整性状态
-                # 标注（OCR/截断/缺失重构）5 道不可独立作答，其余可作答
-                "answerable": "否" if ("不可独立作答" in body
-                                      or (m.group(1) == "缺图重绘" and note_m))
+                # 与 README 五分项对账：2026-12-13 下午重绘补齐后
+                # 72 口径内均可独立作答；仅完整性状态明示不可作答者为否
+                "answerable": "否" if (note_m and "不可独立作答" in note_m.group(1))
                               else "是",
                 "completeness_note": note_m.group(1) if note_m else ""})
     write_csv("case_completeness.csv",

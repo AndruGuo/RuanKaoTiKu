@@ -204,11 +204,11 @@ def main():
     labels = Counter()
     for f in aft.glob("*.md"):
         labels.update(re.findall(
-            r"【案例标识】(完整原题|原题转录|回忆版完整|缺图重绘|缺题干|仅考点|自编模拟)",
+            r"【案例标识】(完整原题|原题转录|回忆版完整|缺图重绘|缺题干|重构可作答|仅考点|自编模拟)",
             f.read_text(encoding="utf-8")))
     stats["下午案例标识"] = dict(labels)
     expect_labels = {"原题转录": 32, "回忆版完整": 8, "缺图重绘": 9,
-                     "缺题干": 5, "自编模拟": 21}
+                     "重构可作答": 5, "自编模拟": 21}
     if dict(labels) != expect_labels:
         errors.append("下午案例标识计数异常：%s" % dict(labels))
     dup_text = (ROOT / "题库" / "重复题清单.md").read_text(encoding="utf-8")
