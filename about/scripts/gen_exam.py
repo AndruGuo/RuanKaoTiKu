@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 ROW = re.compile(
     r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| [^|]+ \| [^|]+ "
-    r"\| [^|]+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")
+    r"\| [^|]+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \| [^|]*\| [^|]*\| [^|]*\|$")
 
 
 def load_pool():

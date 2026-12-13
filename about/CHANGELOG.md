@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- **外部质检 P1/P2 整改（2026-12-13，基线 02becd9）**：①validate 新增 CSV 逐字段一致性校验（export_csv 重构 build_rows 从 Markdown 重生成期望行，与 about/exports 6 CSV 逐行逐字段比对；反向测试改一题答案行数不变可检出 FAIL）；②复核表述精确化（全库 2783 题均有至少一种明确记录的核验方法，独立推导 2330/程序复算 165/抽样 176/编写验算 224/疑误回归 12 分别统计，不混称独立逐题复核）；③2018 版覆盖第九节升级为 83 条完整逐题 QID 清单（关键词多值命中＋补强 120 明确归属，未命中 215 题披露），分级重算充足 69/基本 14/偏弱 0/极弱 0，syllabus_mapping.csv 改完整 qids 列；④QID 映射表新增 source_url/source_title/source_capture_date 三列并同步 exports，B+C 518 题出处未留存如实留空（0/518）；⑤README 教程措辞更新（第 6 版已出版，待新版大纲正式逐章文本）。题量口径不变（2783）。
+
 - **根目录整理：新增 about/ 文件夹（2026-12-13）**：CHANGELOG.md、QUALITY_REPORT.md、NOTICE.md、scripts/、exports/ 移入 about/（about/scripts、about/exports），根目录只留 README.md、开始刷题.md、LICENSE、.gitignore、.github/、.obsidian/、题库/、about/；全仓同步更新引用（文档命令、CI workflow、脚本内部相对路径与生成路径，脚本 ROOT 改为上溯三级），README 新增「关于本仓库」节说明 about/ 内容与根目录保留原因。历史条目中的旧路径为当时记录，不回改。题量口径不变（2783）。
 
 - **分层抽样质检 120 题＋复核方法多维拆分（2026-12-13）**：QID 映射表新增多值列 review_methods，逐题标注实际复核方法（独立推导 2330 / 程序复算 165 / 抽样 176 / 编写验算 224 / 疑误回归 12，人次合计 2907，一题可多值），单值 review_status 保留兼容；README/QUALITY_REPORT/复算记录五维表同步统计，validate/export_csv/gen_exam 适配新列并校验方法合法性。专项分层抽样口径更正为 59 题（原 60 人次含 04#49 跨层重复）。分层抽样质检：种子 20261213，知识域 01–15 每域 6 题＋数据库/代码算法/D 级重点加抽 30 题共 120 题盲解（标答隐藏先推导后核对），标答错误 0、无正确项 1（RK-0468 连接列序）、解析错误 6、题干/图缺陷 5，问题 10 题全修复（活动图重绘去泄答）。B/C 来源抽查各 30 题字段齐全一致；NOTE 来源标签补年份场次 449 题（C 374 改回忆版YYYY上/下半年、B 75 改真题/2023上半年）。题量口径不变（2783），validate/sync_docs/CQuiz 模拟 2783/2783 PASS。

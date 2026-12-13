@@ -5,7 +5,8 @@
 校验：上午选择题题号连续/4 选项/唯一标答/NOTE 考点+详解、题量对账
 （核心 2511 + 自编 = 合计，与 QID 映射一致）、答案分布与长度线索、
 图片引用不断链且无孤儿、README/开始刷题本地链接与 cquiz 组卷入口可达、
-QID 映射唯一完整、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
+QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式）、
+about/exports 6 个 CSV 与 Markdown 重新生成结果逐字段一致、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
 含已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录，不一致 FAIL，
 改题后先跑 sync_docs）、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
@@ -145,7 +146,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         expect = ["RK-%04d" % i for i in range(1, len(all_q) + 1)]
@@ -192,6 +193,17 @@ def main():
                 ("独立推导", "程序复算", "抽样", "编写验算", "疑误回归")}
             if bad_m:
                 errors.append("review_methods 非法/为空：%s" % bad_m[:10])
+            bad_src = [r[0] for r in rows
+                       if (r[10].strip() and not re.match(
+                           r"https?://\S+$", r[10].strip()))
+                       or (r[12].strip() and not re.match(
+                           r"\d{4}-\d{2}-\d{2}$", r[12].strip()))]
+            if bad_src:
+                errors.append("source_url/source_capture_date 格式非法：%s"
+                              % bad_src[:10])
+            bc = [r for r in rows if r[3] in "BC"]
+            stats["B/C source_url已填"] = "%d/%d" % (
+                sum(1 for r in bc if r[10].strip()), len(bc))
             stats["duplicate_group组数"] = len(used)
             stats["重复涉及题"] = sum(1 for r in rows if r[7] != "—")
 
@@ -249,7 +261,7 @@ def main():
             errors.append("about/QUALITY_REPORT.md 来源等级分布与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % src_line)
         rv_dist = stats.get("review_status分布", {})
-        rv_line = ("| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / "
+        rv_line = ("| 复核状态（单值分区） | 已复算 %d / 已抽检 %d / 疑误回归 %d / "
                    "未独立复核 %d |" % (rv_dist.get("已复算", 0),
                    rv_dist.get("已抽检", 0), rv_dist.get("疑误回归", 0),
                    rv_dist.get("未独立复核", 0)))
@@ -281,6 +293,43 @@ def main():
         stats["exports行数"][name] = n
         if n != expect_n:
             errors.append("about/exports/%s 行数 %d != %d" % (name, n, expect_n))
+    # CSV 逐字段一致性：从 Markdown 重新生成期望行，与现有 CSV 逐行逐字段
+    # 比对（只改一题答案、行数不变也能检出）
+    try:
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "export_csv", ROOT / "about" / "scripts" / "export_csv.py")
+        _ec = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_ec)
+        _diffs = []
+        for _name, (_fields, _rows) in _ec.build_rows().items():
+            _path = ROOT / "about" / "exports" / _name
+            if not _path.exists():
+                continue
+            with open(_path, encoding="utf-8", newline="") as _fh:
+                _reader = csv.DictReader(_fh)
+                if _reader.fieldnames != _fields:
+                    _diffs.append("%s 表头不一致" % _name)
+                    continue
+                _actual = list(_reader)
+            if len(_actual) != len(_rows):
+                _diffs.append("%s 行数不一致" % _name)
+                continue
+            for _i, (_exp, _act) in enumerate(zip(_rows, _actual), 2):
+                for _f in _fields:
+                    if str(_exp.get(_f, "")) != (_act.get(_f) or ""):
+                        _diffs.append("%s 第%d行字段 %s 不一致"
+                                      % (_name, _i, _f))
+                        break
+                if len(_diffs) >= 10:
+                    break
+        stats["exports逐字段一致性"] = "PASS" if not _diffs else "FAIL"
+        if _diffs:
+            errors.append("about/exports CSV 与 Markdown 重新生成结果不一致："
+                          "%s（运行 about/scripts/export_csv.py 重新导出）"
+                          % "；".join(_diffs[:10]))
+    except Exception as _exc:
+        errors.append("exports 逐字段一致性检查异常：%r" % _exc)
     level_dist = Counter()
     for f, q in all_q:
         lvs = re.findall(r"层级:(L[1-4])", q["note"])

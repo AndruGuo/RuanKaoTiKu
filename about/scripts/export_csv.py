@@ -52,14 +52,18 @@ def parse_qid():
     pat = re.compile(
         r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| "
         r"(\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—)"
-        r"(?: \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+))? \|", re.M)
+        r"(?: \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+)"
+        r" \| ([^|]*) \| ([^|]*) \| ([^|]*))? \|", re.M)
     for r in pat.findall(text):
         rows[(r[1].strip(), int(r[2]))] = {
             "qid": r[0], "source_grade": r[3], "source_type": r[4],
             "exam_year": r[5], "exam_session": r[6],
             "duplicate_group": r[7] if r[7] != "—" else "",
             "review_status": r[8] or "未独立复核",
-            "review_methods": (r[9] or "").strip()}
+            "review_methods": (r[9] or "").strip(),
+            "source_url": (r[10] or "").strip(),
+            "source_title": (r[11] or "").strip(),
+            "source_capture_date": (r[12] or "").strip()}
     return rows
 
 
@@ -82,7 +86,12 @@ EVIDENCE = {
 }
 
 
-def main():
+def build_rows():
+    """返回 {文件名: (字段列表, 行字典列表)}，不写文件。
+
+    validate.py 用本函数从 Markdown 重新生成期望行，与 about/exports
+    现有 CSV 逐字段比对（行数相同但内容被改也能检出）。
+    """
     qid_map = parse_qid()
     all_rows, review_rows = [], []
     for f in question_files():
@@ -106,6 +115,9 @@ def main():
                 "exam_year": meta.get("exam_year", "unknown"),
                 "exam_session": meta.get("exam_session", "unknown"),
                 "duplicate_group": meta.get("duplicate_group", ""),
+                "source_url": meta.get("source_url", ""),
+                "source_title": meta.get("source_title", ""),
+                "source_capture_date": meta.get("source_capture_date", ""),
                 "review_status": status,
                 "review_methods": meta.get("review_methods", ""),
                 "level": lv.group(1) if lv else "unknown",
@@ -119,15 +131,16 @@ def main():
                     meta.get("review_methods", "").split("、")
                     if m.strip() in EVIDENCE) or "未核",
                 "review_date": "2026-12-13" if status != "未独立复核" else "unknown"})
-    write_csv("all_questions.csv",
-              ["qid", "file", "question_no", "stem", "option_a", "option_b",
-               "option_c", "option_d", "answer", "explanation", "source_grade",
-               "source_type", "exam_year", "exam_session", "duplicate_group",
-               "review_status", "review_methods", "level", "cognitive"],
-              all_rows)
-    write_csv("answer_review.csv",
-              ["qid", "file", "question_no", "answer", "review_status",
-               "review_methods", "evidence", "review_date"], review_rows)
+    out = {}
+    out["all_questions.csv"] = (
+        ["qid", "file", "question_no", "stem", "option_a", "option_b",
+         "option_c", "option_d", "answer", "explanation", "source_grade",
+         "source_type", "exam_year", "exam_session", "duplicate_group",
+         "source_url", "source_title", "source_capture_date",
+         "review_status", "review_methods", "level", "cognitive"], all_rows)
+    out["answer_review.csv"] = (
+        ["qid", "file", "question_no", "answer", "review_status",
+         "review_methods", "evidence", "review_date"], review_rows)
 
     cov = (ROOT / "题库" / "覆盖对照表.md").read_text(encoding="utf-8")
     syl_rows = []
@@ -137,11 +150,12 @@ def main():
         syl_rows.append({
             "syllabus_id": sid, "syllabus_edition": "2018审定版",
             "topic": topic.strip(), "question_count": count,
-            "coverage_level": level.strip(), "sample_qids": qids.strip(),
-            "note": "完整逐题清单未随库保存，sample_qids 为前12示例"})
-    write_csv("syllabus_mapping.csv",
-              ["syllabus_id", "syllabus_edition", "topic", "question_count",
-               "coverage_level", "sample_qids", "note"], syl_rows)
+            "coverage_level": level.strip(), "qids": qids.strip(),
+            "note": "完整逐题 QID 清单（2026-12-13 全量映射重算，"
+                    "见覆盖对照表第九节方法与局限）"})
+    out["syllabus_mapping.csv"] = (
+        ["syllabus_id", "syllabus_edition", "topic", "question_count",
+         "coverage_level", "qids", "note"], syl_rows)
 
     dup = (ROOT / "题库" / "重复题清单.md").read_text(encoding="utf-8")
     dup_rows = []
@@ -151,9 +165,9 @@ def main():
         dup_rows.append({"duplicate_group": gid, "type": typ.strip(),
                          "questions": qs.strip(), "manual_review": verdict,
                          "action": "保留不删题"})
-    write_csv("duplicate_review.csv",
-              ["duplicate_group", "type", "questions", "manual_review",
-               "action"], dup_rows)
+    out["duplicate_review.csv"] = (
+        ["duplicate_group", "type", "questions", "manual_review",
+         "action"], dup_rows)
 
     case_rows = []
     aft = ROOT / "题库" / "下午案例"
@@ -175,9 +189,9 @@ def main():
                 "answerable": "否" if (note_m and "不可独立作答" in note_m.group(1))
                               else "是",
                 "completeness_note": note_m.group(1) if note_m else ""})
-    write_csv("case_completeness.csv",
-              ["file", "case_title", "label", "answerable",
-               "completeness_note"], case_rows)
+    out["case_completeness.csv"] = (
+        ["file", "case_title", "label", "answerable",
+         "completeness_note"], case_rows)
 
     issue_text = (ROOT / "题库" / "答案疑误清单.md").read_text(encoding="utf-8")
     issue_rows = []
@@ -190,9 +204,15 @@ def main():
             "topic": cells[2].strip(), "description": cells[3].strip(),
             "resolution": cells[4].strip(), "batch": cells[5].strip(),
             "regression": cells[6].strip(), "severity": "unknown"})
-    write_csv("issue_list.csv",
-              ["issue_id", "location", "category", "topic", "description",
-               "resolution", "batch", "regression", "severity"], issue_rows)
+    out["issue_list.csv"] = (
+        ["issue_id", "location", "category", "topic", "description",
+         "resolution", "batch", "regression", "severity"], issue_rows)
+    return out
+
+
+def main():
+    for name, (fields, rows) in build_rows().items():
+        write_csv(name, fields, rows)
 
 
 if __name__ == "__main__":

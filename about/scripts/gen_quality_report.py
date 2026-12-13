@@ -77,12 +77,15 @@ def main():
     qid_text = (bank / "QID映射表.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (RK-\d{4}) \| [^|]+ \| \d+ \| ([A-E]) \|", qid_text, re.M)
     source = Counter(r[1] for r in rows)
-    review_status = Counter(re.findall(
-        r"\| (已复算|已抽检|疑误回归|未独立复核) \| [^|]+ \|$",
-        qid_text, re.M))
-    methods = Counter(m.strip() for cell in re.findall(
-        r"^\| RK-\d{4} \|.*\| (?:已复算|已抽检|疑误回归|未独立复核) "
-        r"\| ([^|]+) \|$", qid_text, re.M) for m in cell.split("、"))
+    qid_rows = re.findall(
+        r"^\| RK-\d{4} \| [^|]+ \| \d+ \| ([A-E]) \| [^|]+ \| [^|]+ \| "
+        r"[^|]+ \| [^|]+ \| (已复算|已抽检|疑误回归|未独立复核) \| "
+        r"([^|]+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$", qid_text, re.M)
+    review_status = Counter(r[1] for r in qid_rows)
+    methods = Counter(m.strip() for r in qid_rows
+                      for m in r[2].split("、"))
+    bc_rows = [r for r in qid_rows if r[0] in "BC"]
+    bc_sourced = sum(1 for r in bc_rows if r[3].strip())
 
     dup_text = (bank / "重复题清单.md").read_text(encoding="utf-8")
     dup_rows = re.findall(r"^\| (DUP-\d{3}) \| ([^|]+) \|", dup_text, re.M)
@@ -123,8 +126,10 @@ def main():
         "| 分支 | main |",
         "| 生成时本地 HEAD | `%s`（报告入库后 commit 前进一位，属自引用时差） |" % commit,
         "| 生成时间 | %s |" % now,
-        "| 检查范围 | 本脚本自动检查：上午选择题全库结构/标签/QID/重复清单/下午案例标识（脚本本身不逐题验答案）；全库答案已另行逐题独立推导清零（已复算 164＋已抽检 2607＝分批推导 2330＋抽样归入 53＋自编验算 224＋疑误回归 12，未独立复核 0）；逐题推导≠全量程序执行验证，属非官方复核 |",
-        "| 未检查项 | Obsidian 真机 UI 未测；新版考纲未逐条适配；来源授权多为不明（答案与解析已逐题独立推导（非全量程序执行、非官方核验）） |",
+        "| 检查范围 | 本脚本自动检查：上午选择题全库结构/标签/QID/重复清单/下午案例标识（脚本本身不逐题验答案）；全库 %d 题均有至少一种明确记录的核验方法（独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / 疑误回归 %d，分别统计、不混称独立逐题复核；未独立复核 %d）；逐题推导≠全量程序执行验证，属非官方复核" % (total, methods["独立推导"], methods["程序复算"], methods["抽样"],
+           methods["编写验算"], methods["疑误回归"],
+           review_status["未独立复核"]) + " |",
+        "| 未检查项 | Obsidian 真机 UI 未测；新版考纲未逐条适配；来源授权多为不明（各题核验方法见 review_methods 分别统计，非全量程序执行、非官方核验） |",
         "",
         "## 题量（四个数字）",
         "",
@@ -157,14 +162,16 @@ def main():
         "| 重复组定性 | 同源同题 %d / 有效变式 %d / 无效重复 %d |" % (
             review["同源同题"], review["有效变式"], review["无效重复"]),
         "| 考纲覆盖分级（2018 版） | %s |" % coverage,
-        "| 独立复核状态 | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |" % (
+        "| 复核状态（单值分区） | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |" % (
             review_status["已复算"], review_status["已抽检"],
             review_status["疑误回归"], review_status["未独立复核"]),
         "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / 疑误回归 %d |" % (
             methods["独立推导"], methods["程序复算"], methods["抽样"],
             methods["编写验算"], methods["疑误回归"]),
+        "| B/C 原始出处字段 | source_url 已填 %d/%d（B+C）；未填如实留空，不宣称逐题溯源 |" % (
+            bc_sourced, len(bc_rows)),
         "",
-        "review_methods 为逐题多值方法标注（QID 映射表末列）：独立推导＝24 批"
+        "review_methods 为逐题多值方法标注（QID 映射表 review_methods 列）：独立推导＝24 批"
         "逐题独立推导；程序复算＝NOTE 解析算式程序求值；抽样＝专项分层抽样"
         "59 题（原记录 60 人次含 04#49 跨层重复）与 2026-12-13 分层抽样质检"
         "120 题去重并集；编写验算＝自编补强编写时验算；疑误回归＝疑误清单"
