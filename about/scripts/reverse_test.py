@@ -25,8 +25,11 @@ def run_validate(repo):
 def inject_readme_total(repo):
     p = repo / "README.md"
     t = p.read_text(encoding="utf-8")
-    assert "2783" in t
-    p.write_text(t.replace("上午选择题 2783 题", "上午选择题 2782 题", 1),
+    import re
+    m = re.search(r"上午选择题 (\d+) 题", t)
+    assert m, "README 未找到上午选择题总题量"
+    total = int(m.group(1))
+    p.write_text(t.replace(f"上午选择题 {total} 题", f"上午选择题 {total - 1} 题", 1),
                  encoding="utf-8")
 
 
@@ -57,11 +60,94 @@ def inject_mapping_qid(repo):
     p.write_text(t.replace("RK-0017", "RK-9999", 1), encoding="utf-8")
 
 
+def _audit_rows(repo):
+    import csv
+    p = repo / "about" / "exports" / "mapping_audit.csv"
+    with open(p, encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        return p, reader.fieldnames, list(reader)
+
+
+def _write_audit(p, fields, rows):
+    import csv
+    with open(p, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def inject_audit_fake_qid(repo):
+    p, fields, rows = _audit_rows(repo)
+    rows[0]["qid"] = "RK-9999"
+    _write_audit(p, fields, rows)
+
+
+def inject_audit_duplicate(repo):
+    p, fields, rows = _audit_rows(repo)
+    rows.append(dict(rows[0]))
+    _write_audit(p, fields, rows)
+
+
+def inject_audit_correct_removed(repo):
+    # SYL-01/RK-0898 于 2026-12-13 判「正确」且无后续误命中覆盖；
+    # 同步从覆盖对照表与 syllabus_mapping.csv 移除（两处一致、题量同步），
+    # 只有审计校验的「正确关系须保留」能检出
+    cov = repo / "题库" / "覆盖对照表.md"
+    lines = cov.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("| SYL-01 |"):
+            assert "、RK-0898" in line and "| 35 |" in line
+            lines[i] = line.replace("、RK-0898", "", 1).replace(
+                "| 35 |", "| 34 |", 1)
+            break
+    else:
+        raise AssertionError("覆盖对照表无 SYL-01 行")
+    cov.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    import csv
+    p = repo / "about" / "exports" / "syllabus_mapping.csv"
+    with open(p, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+        fields = list(rows[0].keys())
+    for r in rows:
+        if r["syllabus_id"] == "SYL-01":
+            assert "RK-0898、" in r["qids"] and r["question_count"] == "35"
+            r["qids"] = r["qids"].replace("RK-0898、", "", 1)
+            r["question_count"] = "34"
+    with open(p, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def inject_audit_missing_reason(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["judgment"] == "误命中":
+            r["reason"] = ""
+            break
+    _write_audit(p, fields, rows)
+
+
+def inject_audit_missing_seed(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if "抽查" in r["scope"]:
+            r["seed"] = ""
+            break
+    _write_audit(p, fields, rows)
+
+
 CASES = [
-    ("README 总题量 2783→2782", inject_readme_total),
+    ("README 总题量减1", inject_readme_total),
     ("all_questions.csv 改一题答案（行数不变）", inject_csv_answer),
     ("duplicate_review.csv 注入额外字段", inject_csv_extra_field),
     ("syllabus_mapping.csv QID 改为不存在的 RK-9999", inject_mapping_qid),
+    ("mapping_audit.csv 注入假 QID RK-9999", inject_audit_fake_qid),
+    ("mapping_audit.csv 注入重复审计记录", inject_audit_duplicate),
+    ("判「正确」的 SYL-01/RK-0898 从映射中删除（对照表与 CSV 同步改）",
+     inject_audit_correct_removed),
+    ("mapping_audit.csv 误命中 reason 清空", inject_audit_missing_reason),
+    ("mapping_audit.csv 抽查记录 seed 清空", inject_audit_missing_seed),
 ]
 
 

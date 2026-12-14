@@ -7,7 +7,10 @@
 图片引用不断链且无孤儿、README/开始刷题本地链接与 cquiz 组卷入口可达、
 QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式）、
 about/exports 6 个生成 CSV 与 Markdown 重新生成结果逐字段一致、
-映射语义复核记录 mapping_audit.csv 与当前映射一致（误命中已移除）、学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
+映射语义复核记录 mapping_audit.csv 审计校验（QID/条目真实存在、无重复记录、
+以最新日期判断为准：正确关系仍在映射中、误命中已移除，误命中 reason 必填，
+抽查/抽样 scope 的 seed 必填且同批次一致、全量复核 scope 无抽样 seed 可空）、
+学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
 含已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录，不一致 FAIL，
 改题后先跑 sync_docs）、
 下午案例大题计数（72 + 自编 1，补强 2 另计）。
@@ -144,12 +147,14 @@ def main():
                         errors.append("%s cquiz 入口不存在：%s" % (name, entry))
 
     qid_file = ROOT / "题库" / "QID映射表.md"
+    valid_qids = set()
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
         rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
+        valid_qids = set(ids)
         expect = ["RK-%04d" % i for i in range(1, len(all_q) + 1)]
         if ids != expect:
             errors.append("QID 序列异常：共 %d 条，期望 RK-0001..RK-%04d 连续唯一" % (len(ids), len(all_q)))
@@ -337,13 +342,23 @@ def main():
                           % "；".join(_diffs[:10]))
     except Exception as _exc:
         errors.append("exports 逐字段一致性检查异常：%r" % _exc)
-    # 映射语义复核记录：mapping_audit.csv 逐题判断与当前映射一致
+    # 映射语义复核记录审计：mapping_audit.csv 每条记录须可追溯且与当前映射一致
+    # - QID 须在 QID 映射表中真实存在，syllabus_id 须为覆盖对照表 SYL-01~83 条目
+    # - 同 audit_date+scope+syllabus_id+qid 不得重复
+    # - 以 (syllabus_id, qid) 最新日期判断为准：正确关系须仍在当前映射中
+    #   （后续更晚日期判误命中则允许不在，反之亦然），误命中须已移除
+    # - judgment=误命中 的 reason 必填（存量 2026-12-13 的 38 条已标注
+    #   「上轮抽查判定误命中（逐题理由未保存）」，不设豁免）
+    # - 抽查/抽样 scope 的 seed 必填且同 audit_date+scope 批次内一致（可复现）；
+    #   全量复核 scope（如「基本全量」）无抽样，seed 可空
     _audit_path = ROOT / "about" / "exports" / "mapping_audit.csv"
     if not _audit_path.exists():
         errors.append("about/exports/mapping_audit.csv 缺失")
     else:
         with open(_audit_path, encoding="utf-8", newline="") as _fh:
-            _audit = list(csv.DictReader(_fh))
+            _reader = csv.DictReader(_fh)
+            _audit_fields = _reader.fieldnames
+            _audit = list(_reader)
         _cov = (ROOT / "题库" / "覆盖对照表.md").read_text(encoding="utf-8")
         _mapped = {}
         for _sid, _topic, _cnt, _lv, _qids in re.findall(
@@ -351,12 +366,67 @@ def main():
                 _cov, re.M):
             _mapped[_sid] = set(_qids.strip().split("、"))
         _bad = []
-        for _r in _audit:
-            if _r["judgment"] == "误命中" and \
-                    _r["qid"] in _mapped.get(_r["syllabus_id"], set()):
-                _bad.append("%s/%s 误命中未移除" % (_r["syllabus_id"], _r["qid"]))
+        _expect_fields = ["audit_date", "scope", "syllabus_id", "topic",
+                          "qid", "judgment", "action", "seed", "reason"]
+        if _audit_fields != _expect_fields:
+            _bad.append("表头不一致：%s" % _audit_fields)
+        if set(_mapped) != {"SYL-%02d" % i for i in range(1, 84)}:
+            _bad.append("覆盖对照表条目集不是 SYL-01~83（共 %d 条）"
+                        % len(_mapped))
+        _seen, _seeds, _latest = {}, {}, {}
+        for _i, _raw in enumerate(_audit, 2):
+            if None in _raw or any(_raw.get(_f) is None
+                                    for _f in _expect_fields):
+                _bad.append("第%d行字段数与表头不一致（多余/缺失字段）" % _i)
+                continue
+            _r = {k: (v or "").strip() for k, v in _raw.items()}
+            _tag = "第%d行 %s/%s" % (_i, _r["syllabus_id"], _r["qid"])
+            if not re.match(r"\d{4}-\d{2}-\d{2}$", _r["audit_date"]):
+                _bad.append("%s audit_date 格式非法：%s"
+                            % (_tag, _r["audit_date"]))
+            _qid_ok = not valid_qids or _r["qid"] in valid_qids
+            if not _qid_ok:
+                _bad.append("%s QID 不存在于 QID 映射表" % _tag)
+            _sid_ok = not _mapped or _r["syllabus_id"] in _mapped
+            if not _sid_ok:
+                _bad.append("%s syllabus_id 不是 SYL-01~83 真实条目" % _tag)
+            _key = (_r["audit_date"], _r["scope"],
+                    _r["syllabus_id"], _r["qid"])
+            if _key in _seen:
+                _bad.append("%s 审计记录重复（与第%d行同 audit_date+scope+"
+                            "syllabus_id+qid）" % (_tag, _seen[_key]))
+            else:
+                _seen[_key] = _i
             if _r["judgment"] not in ("正确", "误命中"):
-                _bad.append("%s 判断值非法" % _r["qid"])
+                _bad.append("%s 判断值非法：%s" % (_tag, _r["judgment"]))
+            if _r["judgment"] == "误命中" and not _r["reason"]:
+                _bad.append("%s 误命中 reason 为空（变更原因必填）" % _tag)
+            if "全量" not in _r["scope"] and not _r["seed"]:
+                _bad.append("%s 抽查/抽样 scope「%s」seed 为空（须落盘种子"
+                            "以便复现）" % (_tag, _r["scope"]))
+            if _r["seed"]:
+                _seeds.setdefault((_r["audit_date"], _r["scope"]),
+                                  set()).add(_r["seed"])
+            if _qid_ok and _sid_ok and _r["judgment"] in ("正确", "误命中"):
+                _pair = (_r["syllabus_id"], _r["qid"])
+                _cur = _latest.get(_pair)
+                if _cur is None or _r["audit_date"] > _cur[0]:
+                    _latest[_pair] = [_r["audit_date"], {_r["judgment"]}]
+                elif _r["audit_date"] == _cur[0]:
+                    _cur[1].add(_r["judgment"])
+        for (_date, _scope), _ss in sorted(_seeds.items()):
+            if len(_ss) > 1:
+                _bad.append("%s「%s」同批次 seed 不一致：%s"
+                            % (_date, _scope, sorted(_ss)))
+        for (_sid, _qid), (_date, _js) in sorted(_latest.items()):
+            if len(_js) > 1:
+                _bad.append("%s/%s 最新日期 %s 判断冲突（正确与误命中并存）"
+                            % (_sid, _qid, _date))
+            elif _js == {"正确"} and _qid not in _mapped.get(_sid, set()):
+                _bad.append("%s/%s 最新判断为正确（%s）但已不在当前映射中，"
+                            "且无后续误命中记录覆盖" % (_sid, _qid, _date))
+            elif _js == {"误命中"} and _qid in _mapped.get(_sid, set()):
+                _bad.append("%s/%s 误命中未移除" % (_sid, _qid))
         _cnt = Counter((_r["audit_date"], _r["judgment"]) for _r in _audit)
         stats["映射复核记录"] = (
             "%d 题次（2026-12-13 抽查 %d/误命中 %d；2026-12-14 复核 %d/误命中 %d）"
@@ -366,7 +436,7 @@ def main():
                _cnt[("2026-12-14", "正确")] + _cnt[("2026-12-14", "误命中")],
                _cnt[("2026-12-14", "误命中")]))
         if _bad:
-            errors.append("mapping_audit.csv 与当前映射不一致：%s"
+            errors.append("mapping_audit.csv 审计校验失败：%s"
                           % "；".join(_bad[:10]))
     level_dist = Counter()
     for f, q in all_q:
