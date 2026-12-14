@@ -9,7 +9,7 @@ QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式�
 about/exports 6 个生成 CSV 与 Markdown 重新生成结果逐字段一致、
 映射语义复核记录 mapping_audit.csv 审计校验（QID/条目真实存在、无重复记录、
 以最新日期判断为准、同日全量复核优先于抽查/抽样：正确关系仍在映射中、
-误命中已移除，误命中 reason 必填，
+误命中已移除，误命中 reason 必填且须≥20 字含边界标记（而非/不属于等），
 抽查/抽样 scope 的 seed 必填且同批次一致、全量复核 scope 无抽样 seed 可空）、
 答案复核批次追溯（复算记录第 1-24 批清单无占位、并集与独立推导集一致、
 answer_review.csv review_batch 全量非空且与批次清单一致、evidence 写明批次）、
@@ -417,6 +417,19 @@ def main():
                     ("未保存", "待补", "同上", "占位", "理由略")):
                 _bad.append("%s 误命中 reason 为占位表述（须写具体理由："
                             "实际考点与条目要求不匹配之处）" % _tag)
+            # 理由须为完整边界句：实际考点＋与条目要求的边界，
+            # 过短或无边界标记（如只写「主要考点是X」）不通过
+            if _r["judgment"] == "误命中" and _r["reason"]:
+                if len(_r["reason"]) < 20:
+                    _bad.append("%s 误命中 reason 过短（%d 字，须≥20 字完整"
+                                "边界句：实际考点＋条目要求＋不属于该条目）"
+                                % (_tag, len(_r["reason"])))
+                elif not any(_mk in _r["reason"] for _mk in
+                             ("而非", "不属于", "不在", "并非", "不是",
+                              "无关", "不包含", "不符")):
+                    _bad.append("%s 误命中 reason 无边界标记（须含而非/"
+                                "不属于/不在/并非/不是/无关/不包含/不符之一，"
+                                "写明与条目要求的边界）" % _tag)
             if "全量" not in _r["scope"] and not _r["seed"]:
                 _bad.append("%s 抽查/抽样 scope「%s」seed 为空（须落盘种子"
                             "以便复现）" % (_tag, _r["scope"]))

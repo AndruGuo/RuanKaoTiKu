@@ -158,6 +158,24 @@ def inject_audit_placeholder_reason(repo):
     _write_audit(p, fields, rows)
 
 
+def inject_audit_short_reason(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["judgment"] == "误命中":
+            r["reason"] = "主要考点是多媒体五大分类"
+            break
+    _write_audit(p, fields, rows)
+
+
+def inject_audit_no_boundary_reason(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["judgment"] == "误命中":
+            r["reason"] = "主要考点是多媒体五大分类与表现媒体的判定方法说明"
+            break
+    _write_audit(p, fields, rows)
+
+
 def inject_review_batch_empty(repo):
     import csv
     p = repo / "about" / "exports" / "answer_review.csv"
@@ -197,6 +215,10 @@ CASES = [
      inject_audit_action_mismatch),
     ("mapping_audit.csv 误命中 reason 改占位表述（未保存）",
      inject_audit_placeholder_reason),
+    ("mapping_audit.csv 误命中 reason 改过短表述（<20字）",
+     inject_audit_short_reason),
+    ("mapping_audit.csv 误命中 reason 无边界标记",
+     inject_audit_no_boundary_reason),
     ("answer_review.csv review_batch 清空", inject_review_batch_empty),
     ("复算记录第4批清单改回模板占位", inject_batch_list_placeholder),
 ]

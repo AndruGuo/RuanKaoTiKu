@@ -574,10 +574,11 @@ def render_known(text, s, warnings):
     if s.get("syl", {}).get("SYL-11") and s["syl"].get("SYL-19"):
         pairs.append(
             (r"SYL-11/SYL-19 语义修正后曾降为偏弱（各 3 题），2026-12-14 "
-             r"各补 10 道自编题后各 \d+ 题、回升[^\s，|]+",
+             r"各补 10 道自编题后 SYL-11 \d+ 题、SYL-19 \d+ 题、均[^\s，|]+",
              "SYL-11/SYL-19 语义修正后曾降为偏弱（各 3 题），2026-12-14 "
-             "各补 10 道自编题后各 %d 题、回升%s"
-             % (s["syl"]["SYL-11"][0], s["syl"]["SYL-11"][1])))
+             "各补 10 道自编题后 SYL-11 %d 题、SYL-19 %d 题、均%s"
+             % (s["syl"]["SYL-11"][0], s["syl"]["SYL-19"][0],
+                s["syl"]["SYL-11"][1])))
     return sub_all(text, pairs, "题库/已知问题.md", warnings)
 
 
