@@ -151,7 +151,7 @@ def main():
     if not qid_file.exists():
         errors.append("题库/QID映射表.md 缺失")
     else:
-        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|",
+        rows = re.findall(r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| (\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| (已复算|已逐题核验|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|",
                           qid_file.read_text(encoding="utf-8"), re.M)
         ids = [r[0] for r in rows]
         valid_qids = set(ids)
@@ -267,9 +267,9 @@ def main():
             errors.append("about/QUALITY_REPORT.md 来源等级分布与 QID 映射不一致"
                           "（期望 %s，请重新生成）" % src_line)
         rv_dist = stats.get("review_status分布", {})
-        rv_line = ("| 复核状态（单值分区） | 已复算 %d / 已抽检 %d / 疑误回归 %d / "
+        rv_line = ("| 复核状态（单值分区） | 已复算 %d / 已逐题核验 %d / 疑误回归 %d / "
                    "未独立复核 %d |" % (rv_dist.get("已复算", 0),
-                   rv_dist.get("已抽检", 0), rv_dist.get("疑误回归", 0),
+                   rv_dist.get("已逐题核验", 0), rv_dist.get("疑误回归", 0),
                    rv_dist.get("未独立复核", 0)))
         if rv_line not in qr_text:
             errors.append("about/QUALITY_REPORT.md 独立复核状态与 QID 映射不一致"
@@ -347,8 +347,9 @@ def main():
     # - 同 audit_date+scope+syllabus_id+qid 不得重复
     # - 以 (syllabus_id, qid) 最新日期判断为准：正确关系须仍在当前映射中
     #   （后续更晚日期判误命中则允许不在，反之亦然），误命中须已移除
-    # - judgment=误命中 的 reason 必填（存量 2026-12-13 的 38 条已标注
-    #   「上轮抽查判定误命中（逐题理由未保存）」，不设豁免）
+    # - judgment 与 action 须匹配（正确→保留、误命中→已移除）
+    # - judgment=误命中 的 reason 必填且须为具体理由，占位表述
+    #   （未保存/待补/同上等）不通过
     # - 抽查/抽样 scope 的 seed 必填且同 audit_date+scope 批次内一致（可复现）；
     #   全量复核 scope（如「基本全量」）无抽样，seed 可空
     _audit_path = ROOT / "about" / "exports" / "mapping_audit.csv"
@@ -399,8 +400,20 @@ def main():
                 _seen[_key] = _i
             if _r["judgment"] not in ("正确", "误命中"):
                 _bad.append("%s 判断值非法：%s" % (_tag, _r["judgment"]))
+            _expect_action = {"正确": "保留", "误命中": "已移除"}.get(
+                _r["judgment"])
+            if _expect_action and _r["action"] != _expect_action:
+                _bad.append("%s judgment「%s」与 action「%s」不一致"
+                            "（应为「%s」）"
+                            % (_tag, _r["judgment"], _r["action"],
+                               _expect_action))
             if _r["judgment"] == "误命中" and not _r["reason"]:
                 _bad.append("%s 误命中 reason 为空（变更原因必填）" % _tag)
+            if _r["judgment"] == "误命中" and any(
+                    _ph in _r["reason"] for _ph in
+                    ("未保存", "待补", "同上", "占位", "理由略")):
+                _bad.append("%s 误命中 reason 为占位表述（须写具体理由："
+                            "实际考点与条目要求不匹配之处）" % _tag)
             if "全量" not in _r["scope"] and not _r["seed"]:
                 _bad.append("%s 抽查/抽样 scope「%s」seed 为空（须落盘种子"
                             "以便复现）" % (_tag, _r["scope"]))

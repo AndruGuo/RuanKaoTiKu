@@ -31,7 +31,7 @@ ORE = re.compile(r"^ {4}(\d+)\. \[([ x])\] (.*)$")
 QID_ROW = re.compile(
     r"^\| (RK-\d{4}) \| ([^|]+) \| (\d+) \| ([A-E]) \| ([a-z_]+) \| "
     r"(\d{4}|unknown) \| (上半年|下半年|unknown) \| (DUP-\d{3}|—) \| "
-    r"(已复算|已抽检|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| "
+    r"(已复算|已逐题核验|疑误回归|未独立复核) \| ([^|]+) \| ([^|]*) \| "
     r"([^|]*) \| ([^|]*) \|", re.M)
 METHODS = ("独立推导", "程序复算", "抽样", "编写验算", "疑误回归")
 
@@ -132,6 +132,12 @@ def collect():
     m = re.search(r"充足\s*(\d+)\s*/\s*基本\s*(\d+)\s*/\s*偏弱\s*(\d+)\s*/"
                   r"\s*极弱\s*(\d+)\s*/\s*未覆盖\s*(\d+)", cov)
     s["coverage"] = tuple(int(x) for x in m.groups()) if m else None
+    s["syl"] = {sid: (int(cnt), lv.strip()) for sid, _topic, cnt, lv, _qids
+                in re.findall(r"^\| (SYL-\d{2}) \| ([^|]+) \| (\d+) \| "
+                              r"([^|]+) \| ([^|]+) \|", cov, re.M)}
+    _rt = (ROOT / "about" / "scripts" / "reverse_test.py").read_text(
+        encoding="utf-8")
+    s["reverse_cases"] = len(re.findall(r'^    \("', _rt, re.M))
 
     pf = s["per_file"]
     def _pf(name):
@@ -191,8 +197,8 @@ def stats_block(s):
         "| 答案分布 | A%d / B%d / C%d / D%d；唯一最长=标答 %d（%.2f%%） |"
         % (dist["A"], dist["B"], dist["C"], dist["D"], s["longest"],
            s["longest"] / s["total"] * 100),
-        "| 复核状态（单值分区） | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d |"
-        % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"]),
+        "| 复核状态（单值分区） | 已复算 %d / 已逐题核验 %d / 疑误回归 %d / 未独立复核 %d |"
+        % (rv["已复算"], rv["已逐题核验"], rv["疑误回归"], rv["未独立复核"]),
         "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / "
         "编写验算 %d / 疑误回归 %d（人次合计 %d＞题量，一题可多值） |"
         % (tuple(s["methods"][m] for m in METHODS)
@@ -303,9 +309,14 @@ def render_readme(text, s, warnings):
          "| 复核方法（多值） | 独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / 疑误回归 %d | QID 映射表 review_methods 列，人次合计 %d；"
          % (tuple(s["methods"][m] for m in METHODS)
             + (sum(s["methods"].values()),))),
-        (r"\| 复核状态（单值分区） \| 已复算 \d+ / 已抽检 \d+ / 疑误回归 \d+ / 未独立复核 \d+ \| QID 映射表 review_status 列，合计 \d+；",
-         "| 复核状态（单值分区） | 已复算 %d / 已抽检 %d / 疑误回归 %d / 未独立复核 %d | QID 映射表 review_status 列，合计 %d；"
-         % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"], t)),
+        (r"临时副本注入 \d+ 类错误须全部检出",
+         "临时副本注入 %d 类错误须全部检出" % s["reverse_cases"]),
+        (r"自编补强编写验算 \d+ 题＝\d+，并非全为抽样检查",
+         "自编补强编写验算 %d 题＝%d，并非全为抽样检查"
+         % (s["methods"]["编写验算"], rv["已逐题核验"])),
+        (r"\| 复核状态（单值分区） \| 已复算 \d+ / 已逐题核验 \d+ / 疑误回归 \d+ / 未独立复核 \d+ \| QID 映射表 review_status 列，合计 \d+；",
+         "| 复核状态（单值分区） | 已复算 %d / 已逐题核验 %d / 疑误回归 %d / 未独立复核 %d | QID 映射表 review_status 列，合计 %d；"
+         % (rv["已复算"], rv["已逐题核验"], rv["疑误回归"], rv["未独立复核"], t)),
     ]
     if s["coverage"]:
         pairs.append(
@@ -460,7 +471,7 @@ def render_qid_header(text, s, warnings):
          % (src["A"], src["B"], src["C"], src["D"], src["E"], t)),
         (r"独立复核状态——已复算 \d+（",
          "独立复核状态——已复算 %d（" % rv["已复算"]),
-        (r"、已抽检 \d+（", "、已抽检 %d（" % rv["已抽检"]),
+        (r"、已逐题核验 \d+（", "、已逐题核验 %d（" % rv["已逐题核验"]),
         (r"、疑误回归 \d+（疑误清单", "、疑误回归 %d（疑误清单" % rv["疑误回归"]),
         (r"、未独立复核 \d+。合计 \d+；",
          "、未独立复核 %d。合计 %d；" % (rv["未独立复核"], t)),
@@ -522,17 +533,30 @@ def render_coverage(text, s, warnings):
 
 def render_known(text, s, warnings):
     t, src, rv = s["total"], s["source"], s["review"]
+    mt = s["methods"]
+    methods_txt = ("独立推导 %d / 程序复算 %d / 抽样 %d / 编写验算 %d / "
+                   "疑误回归 %d" % tuple(mt[m] for m in METHODS))
     pairs = [
+        (r"全库 \d+ 题均有至少一种明确记录的核验方法（独立推导 \d+ / "
+         r"程序复算 \d+ / 抽样 \d+ / 编写验算 \d+ / 疑误回归 \d+，",
+         "全库 %d 题均有至少一种明确记录的核验方法（%s，" % (t, methods_txt)),
+        (r"review_methods 多值列（独立推导 \d+ / 程序复算 \d+ / 抽样 \d+ / "
+         r"编写验算 \d+ / 疑误回归 \d+）",
+         "review_methods 多值列（%s）" % methods_txt),
+        (r"构成＝分批逐题独立推导 \d+＋分层抽样归入 \d+＋自编编写验算 \d+＝\d+，",
+         "构成＝分批逐题独立推导 %d＋分层抽样归入 %d＋自编编写验算 %d＝%d，"
+         % (mt["独立推导"], rv["已逐题核验"] - mt["独立推导"]
+            - mt["编写验算"], mt["编写验算"], rv["已逐题核验"])),
         (r"D 级 \d+ 题（[\d.]+%）",
          "D 级 %d 题（%s）" % (src["D"], pct(src["D"], t))),
         (r"A \d+ / B \d+ / C \d+ / D \d+ / E \d+，合计 \d+",
          "A %d / B %d / C %d / D %d / E %d，合计 %d"
          % (src["A"], src["B"], src["C"], src["D"], src["E"], t)),
-        (r"未独立复核 \d+ 题；已复算 \d+ / 已抽检 \d+ / 疑误回归 \d+"
+        (r"未独立复核 \d+ 题；已复算 \d+ / 已逐题核验 \d+ / 疑误回归 \d+"
          r"（review_status 合计 \d+；",
-         "未独立复核 %d 题；已复算 %d / 已抽检 %d / 疑误回归 %d"
+         "未独立复核 %d 题；已复算 %d / 已逐题核验 %d / 疑误回归 %d"
          "（review_status 合计 %d；"
-         % (rv["未独立复核"], rv["已复算"], rv["已抽检"], rv["疑误回归"], t)),
+         % (rv["未独立复核"], rv["已复算"], rv["已逐题核验"], rv["疑误回归"], t)),
         (r"\d+ 组、\d+ 题（同源同题 18 / 有效变式 3 / 无效重复 2），"
          r"近重复率 [\d.]+%，去重后 \d+ 题",
          "%d 组、%d 题（同源同题 18 / 有效变式 3 / 无效重复 2），"
@@ -547,6 +571,13 @@ def render_known(text, s, warnings):
             (r"（充足 \d+ / 基本 \d+ / 偏弱 \d+ / 极弱 \d+ / 未覆盖 \d+；",
              "（充足 %d / 基本 %d / 偏弱 %d / 极弱 %d / 未覆盖 %d；"
              % s["coverage"]))
+    if s.get("syl", {}).get("SYL-11") and s["syl"].get("SYL-19"):
+        pairs.append(
+            (r"SYL-11/SYL-19 语义修正后曾降为偏弱（各 3 题），2026-12-14 "
+             r"各补 10 道自编题后各 \d+ 题、回升[^\s，|]+",
+             "SYL-11/SYL-19 语义修正后曾降为偏弱（各 3 题），2026-12-14 "
+             "各补 10 道自编题后各 %d 题、回升%s"
+             % (s["syl"]["SYL-11"][0], s["syl"]["SYL-11"][1])))
     return sub_all(text, pairs, "题库/已知问题.md", warnings)
 
 
@@ -582,10 +613,10 @@ def render_recheck(text, s, warnings):
         "| 结构验证 | 题号/选项/唯一标答/NOTE/层级格式完整 | validate + "
         "CQuiz 模拟 %d/%d |" % (t, t),
         "| 答案核验 | 逐题独立推导与标答比对 | review_status 单值分区："
-        "已复算 %d / 已抽检 %d（历史字段名）/ 疑误回归 %d / 未独立复核 %d；"
+        "已复算 %d / 已逐题核验 %d（2026-12-14 由旧名已抽检改名）/ 疑误回归 %d / 未独立复核 %d；"
         "review_methods 多值：独立推导 %d / 程序复算 %d / 抽样 %d / "
         "编写验算 %d / 疑误回归 %d（人次合计 %d，一题可多值） |"
-        % (rv["已复算"], rv["已抽检"], rv["疑误回归"], rv["未独立复核"],
+        % (rv["已复算"], rv["已逐题核验"], rv["疑误回归"], rv["未独立复核"],
            s["methods"]["独立推导"], s["methods"]["程序复算"],
            s["methods"]["抽样"], s["methods"]["编写验算"],
            s["methods"]["疑误回归"], sum(s["methods"].values())),

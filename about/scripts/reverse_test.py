@@ -137,6 +137,24 @@ def inject_audit_missing_seed(repo):
     _write_audit(p, fields, rows)
 
 
+def inject_audit_action_mismatch(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["judgment"] == "误命中":
+            r["action"] = "保留"
+            break
+    _write_audit(p, fields, rows)
+
+
+def inject_audit_placeholder_reason(repo):
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["judgment"] == "误命中":
+            r["reason"] = "上轮抽查判定误命中（逐题理由未保存）"
+            break
+    _write_audit(p, fields, rows)
+
+
 CASES = [
     ("README 总题量减1", inject_readme_total),
     ("all_questions.csv 改一题答案（行数不变）", inject_csv_answer),
@@ -148,6 +166,10 @@ CASES = [
      inject_audit_correct_removed),
     ("mapping_audit.csv 误命中 reason 清空", inject_audit_missing_reason),
     ("mapping_audit.csv 抽查记录 seed 清空", inject_audit_missing_seed),
+    ("mapping_audit.csv 误命中 action 改「保留」（judgment/action 不一致）",
+     inject_audit_action_mismatch),
+    ("mapping_audit.csv 误命中 reason 改占位表述（未保存）",
+     inject_audit_placeholder_reason),
 ]
 
 
