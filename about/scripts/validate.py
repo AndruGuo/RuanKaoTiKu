@@ -9,7 +9,9 @@ QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式�
 about/exports 6 个生成 CSV 与 Markdown 重新生成结果逐字段一致、
 映射语义复核记录 mapping_audit.csv 审计校验（QID/条目真实存在、无重复记录、
 以最新日期判断为准、同日全量复核优先于抽查/抽样：正确关系仍在映射中、
-误命中已移除，误命中 reason 必填且须≥20 字含边界标记（而非/不属于等），
+误命中已移除，误命中 reason 必填且须≥20 字含边界标记（而非/不属于等）；
+判断反转（曾判误命中、最新判正确）须在最新正确记录写反转理由；
+未映射题须逐题登记 syllabus_id=NA/judgment=不适用台账且与未映射集恰好相等，
 抽查/抽样 scope 的 seed 必填且同批次一致、全量复核 scope 无抽样 seed 可空）、
 答案复核批次追溯（复算记录第 1-24 批清单无占位、并集与独立推导集一致、
 answer_review.csv review_batch 全量非空且与批次清单一致、evidence 写明批次）、
@@ -377,7 +379,7 @@ def main():
         if set(_mapped) != {"SYL-%02d" % i for i in range(1, 84)}:
             _bad.append("覆盖对照表条目集不是 SYL-01~83（共 %d 条）"
                         % len(_mapped))
-        _seen, _seeds, _latest = {}, {}, {}
+        _seen, _seeds, _latest, _hist = {}, {}, {}, {}
         for _i, _raw in enumerate(_audit, 2):
             if None in _raw or any(_raw.get(_f) is None
                                     for _f in _expect_fields):
@@ -391,7 +393,8 @@ def main():
             _qid_ok = not valid_qids or _r["qid"] in valid_qids
             if not _qid_ok:
                 _bad.append("%s QID 不存在于 QID 映射表" % _tag)
-            _sid_ok = not _mapped or _r["syllabus_id"] in _mapped
+            _sid_ok = (not _mapped or _r["syllabus_id"] in _mapped
+                       or _r["syllabus_id"] == "NA")
             if not _sid_ok:
                 _bad.append("%s syllabus_id 不是 SYL-01~83 真实条目" % _tag)
             _key = (_r["audit_date"], _r["scope"],
@@ -401,9 +404,10 @@ def main():
                             "syllabus_id+qid）" % (_tag, _seen[_key]))
             else:
                 _seen[_key] = _i
-            if _r["judgment"] not in ("正确", "误命中"):
+            if _r["judgment"] not in ("正确", "误命中", "不适用"):
                 _bad.append("%s 判断值非法：%s" % (_tag, _r["judgment"]))
-            _expect_action = {"正确": "保留", "误命中": "已移除"}.get(
+            _expect_action = {"正确": "保留", "误命中": "已移除",
+                              "不适用": "未映射"}.get(
                 _r["judgment"])
             if _expect_action and _r["action"] != _expect_action:
                 _bad.append("%s judgment「%s」与 action「%s」不一致"
@@ -417,6 +421,13 @@ def main():
                     ("未保存", "待补", "同上", "占位", "理由略")):
                 _bad.append("%s 误命中 reason 为占位表述（须写具体理由："
                             "实际考点与条目要求不匹配之处）" % _tag)
+            if _r["judgment"] == "不适用" and (
+                    _r["syllabus_id"] != "NA" or len(_r["reason"]) < 20
+                    or "不属于" not in _r["reason"]):
+                _bad.append("%s 不适用台账须 syllabus_id=NA 且 reason"
+                            "≥20 字含「不属于」具体理由" % _tag)
+            if _r["syllabus_id"] == "NA" and _r["judgment"] != "不适用":
+                _bad.append("%s syllabus_id=NA 只能判不适用" % _tag)
             # 理由须为完整边界句：实际考点＋与条目要求的边界，
             # 过短或无边界标记（如只写「主要考点是X」）不通过
             if _r["judgment"] == "误命中" and _r["reason"]:
@@ -438,10 +449,13 @@ def main():
                                   set()).add(_r["seed"])
             if _qid_ok and _sid_ok and _r["judgment"] in ("正确", "误命中"):
                 _pair = (_r["syllabus_id"], _r["qid"])
-                # 同日判断优先级：未映射补映射全量（后 adjudication）>
-                # 大条目/基本全量 > 抽查/抽样
-                _rank = (3 if _r["scope"].startswith("未映射补映射")
+                # 同日判断优先级：反转复核全量 > 未映射补映射/逐题台账全量
+                # （后 adjudication）> 大条目/基本全量 > 抽查/抽样
+                _rank = (4 if _r["scope"].startswith("反转复核")
+                         else 3 if _r["scope"].startswith("未映射")
                          else 2 if "全量" in _r["scope"] else 1)
+                _hist.setdefault(_pair, []).append(
+                    (_r["audit_date"], _rank, _r["judgment"], _r["reason"]))
                 _key2 = (_r["audit_date"], _rank)
                 _cur = _latest.get(_pair)
                 if _cur is None or _key2 > _cur[0]:
@@ -461,6 +475,26 @@ def main():
                             "且无后续误命中记录覆盖" % (_sid, _qid, _date[0]))
             elif _js == {"误命中"} and _qid in _mapped.get(_sid, set()):
                 _bad.append("%s/%s 误命中未移除" % (_sid, _qid))
+        # 判断反转：最新判正确但历史上曾判误命中，最新正确记录须写反转理由
+        for (_sid, _qid), _hs in sorted(_hist.items()):
+            _hs_sorted = sorted(_hs)
+            if (_hs_sorted[-1][2] == "正确"
+                    and any(h[2] == "误命中" for h in _hs_sorted[:-1])
+                    and ("反转理由" not in _hs_sorted[-1][3]
+                         or len(_hs_sorted[-1][3]) < 20)):
+                _bad.append("%s/%s 判断反转（曾判误命中、最新判正确）"
+                            "但最新正确记录无反转理由" % (_sid, _qid))
+        # 不适用台账完整性：NA 记录集须与当前未映射集恰好相等
+        _na_qids = {_r["qid"] for _r in _audit
+                    if _r["syllabus_id"] == "NA"
+                    and _r["judgment"] == "不适用"}
+        _mapped_qids = set().union(*_mapped.values()) if _mapped else set()
+        _unmapped = valid_qids - _mapped_qids
+        if _na_qids != _unmapped:
+            _bad.append("不适用台账与未映射集不一致：台账多 %s、缺 %s"
+                        % (sorted(_na_qids - _unmapped)[:10],
+                           sorted(_unmapped - _na_qids)[:10]))
+        stats["未映射不适用台账"] = "%d 题逐题登记" % len(_na_qids)
         _cnt = Counter((_r["audit_date"], _r["judgment"]) for _r in _audit)
         _dates = sorted({d for d, _j in _cnt})
         stats["映射复核记录"] = "%d 题次（%s）" % (

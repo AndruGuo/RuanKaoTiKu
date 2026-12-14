@@ -200,6 +200,28 @@ def inject_batch_list_placeholder(repo):
     p.write_text(t2, encoding="utf-8")
 
 
+def inject_reversal_no_reason(repo):
+    # SYL-10/RK-0087 为判断反转保留，清空其反转理由应被检出
+    p, fields, rows = _audit_rows(repo)
+    for r in rows:
+        if r["syllabus_id"] == "SYL-10" and r["qid"] == "RK-0087" \
+                and r["judgment"] == "正确" and "反转理由" in r["reason"]:
+            r["reason"] = ""
+            break
+    else:
+        raise AssertionError("未找到 SYL-10/RK-0087 反转理由记录")
+    _write_audit(p, fields, rows)
+
+
+def inject_na_ledger_missing(repo):
+    # 删除一条不适用台账记录，未映射集与台账集不一致应被检出
+    p, fields, rows = _audit_rows(repo)
+    rows2 = [r for r in rows if not (
+        r["syllabus_id"] == "NA" and r["qid"] == "RK-0065")]
+    assert len(rows2) == len(rows) - 1
+    _write_audit(p, fields, rows2)
+
+
 CASES = [
     ("README 总题量减1", inject_readme_total),
     ("all_questions.csv 改一题答案（行数不变）", inject_csv_answer),
@@ -221,6 +243,10 @@ CASES = [
      inject_audit_no_boundary_reason),
     ("answer_review.csv review_batch 清空", inject_review_batch_empty),
     ("复算记录第4批清单改回模板占位", inject_batch_list_placeholder),
+    ("mapping_audit.csv 判断反转保留记录清空反转理由",
+     inject_reversal_no_reason),
+    ("mapping_audit.csv 删除一条不适用台账记录（RK-0065）",
+     inject_na_ledger_missing),
 ]
 
 
