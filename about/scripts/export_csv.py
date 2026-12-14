@@ -77,12 +77,69 @@ def write_csv(name, fields, rows):
     return len(rows)
 
 
-EVIDENCE = {
-    "独立推导": "分批逐题独立推导（见题库/复算与实测记录.md）",
-    "程序复算": "解析算式程序求值通过（见题库/复算与实测记录.md）",
-    "抽样": "分层抽样独立推导（见题库/复算与实测记录.md）",
-    "编写验算": "自编补强编写时独立验算（见题库/复算与实测记录.md）",
-    "疑误回归": "疑误清单逐条回归通过（见题库/答案疑误清单.md）",
+def parse_review_batches(qid_map):
+    """从复算记录/疑误清单解析逐题复核批次（review_batch 来源）。
+
+    返回 {qid: [批次标签...]} 与 {qid: 疑误登记批次}。独立推导
+    第 1-24 批清单取自《复算与实测记录》各批「清单（QID）」行
+    （第 4-7 批为差集反推，记录中已标注口径）；抽样分专项分层
+    60 题表与分层质检 120 题样本清单两批。
+    """
+    batches = {}
+    def add(qid, label):
+        batches.setdefault(qid, [])
+        if label not in batches[qid]:
+            batches[qid].append(label)
+    text = (ROOT / "题库" / "复算与实测记录.md").read_text(encoding="utf-8")
+    for sec in re.split(r"(?m)^## ", text):
+        m = re.search(r"第\s*(\d+)\s*批", sec[:80])
+        if m and "清单（QID" in sec:
+            n = int(m.group(1))
+            label = "独立推导第%d批" % n + ("（反推）" if 4 <= n <= 7 else "")
+            line = next((ln for ln in sec.splitlines()
+                         if "清单（QID" in ln), "")
+            for qid in re.findall(r"RK-\d{4}", line):
+                add(qid, label)
+    m = re.search(r"样本清单（QID）：([^\n]+)", text)
+    if m:
+        for qid in re.findall(r"RK-\d{4}", m.group(1)):
+            add(qid, "抽样-分层质检120题")
+    # 专项分层抽样表：文件#题号引用转 QID
+    by_loc = {(rel, no): meta["qid"]
+              for (rel, no), meta in qid_map.items()}
+    file_by_prefix = {}
+    for rel, _no in by_loc:
+        base = rel.split("/")[-1]
+        file_by_prefix.setdefault(base[:2], rel)
+        if "回忆版_" in base:
+            mm = re.search(r"回忆版_(\d{4})年(上|下)半年", base)
+            if mm:
+                file_by_prefix["回忆%s%s" % (mm.group(1), mm.group(2))] = rel
+    sec = text.split("## 专项分层抽样复算", 1)[-1].split("\n## ", 1)[0]
+    for prefix, no in re.findall(r"(\d{2}|回忆\d{4}[上下])#(\d+)", sec):
+        rel = file_by_prefix.get(prefix)
+        qid = by_loc.get((rel, int(no))) if rel else None
+        if qid:
+            add(qid, "抽样-专项分层60题")
+    issue = {}
+    itext = (ROOT / "题库" / "答案疑误清单.md").read_text(encoding="utf-8")
+    for sec in re.split(r"(?m)^## ", itext):
+        m = re.search(r"第\s*(\d+)\s*批", sec[:80])
+        label = "第%s批" % m.group(1) if m else None
+        for cell in re.findall(r"^\| (RK-[\d/]+) \|", sec, re.M):
+            parts = cell.split("/")
+            qids = [parts[0]] + ["RK-" + x for x in parts[1:]]
+            for qid in qids:
+                if label and qid not in issue:
+                    issue[qid] = label
+    return batches, issue
+
+
+WRITE_BATCH = {
+    "自编模拟_薄弱知识点补强.md": "编写验算-薄弱补强120题",
+    "自编模拟_变式题补强.md": "编写验算-变式补强68题",
+    "自编模拟_综合变式补强.md": "编写验算-综合变式补强36题",
+    "自编模拟_偏弱条目补强.md": "编写验算-偏弱条目补强20题",
 }
 
 
@@ -93,6 +150,7 @@ def build_rows():
     现有 CSV 逐字段比对（行数相同但内容被改也能检出）。
     """
     qid_map = parse_qid()
+    review_batches, issue_batches = parse_review_batches(qid_map)
     all_rows, review_rows = [], []
     for f in question_files():
         rel = str(f.relative_to(ROOT))
@@ -122,14 +180,45 @@ def build_rows():
                 "review_methods": meta.get("review_methods", ""),
                 "level": lv.group(1) if lv else "unknown",
                 "cognitive": cog.group(1) if cog else "unknown"})
+            qid = meta.get("qid", "unknown")
+            methods = [m.strip() for m in
+                       meta.get("review_methods", "").split("、") if m.strip()]
+            labels = list(review_batches.get(qid, []))
+            if "程序复算" in methods:
+                labels.append("程序复算-算式重扫")
+            if "编写验算" in methods:
+                labels.append(WRITE_BATCH.get(rel.split("/")[-1],
+                                              "编写验算-自编补强"))
+            if "疑误回归" in methods:
+                labels.append("疑误回归-疑误清单")
+            evidence = []
+            for label in labels:
+                if label.startswith("独立推导"):
+                    evidence.append(
+                        "%s逐题独立推导（见题库/复算与实测记录.md%s节）"
+                        % (label, label[4:].replace("（反推）", "")))
+                elif label.startswith("抽样"):
+                    evidence.append("%s独立推导（见题库/复算与实测记录.md）"
+                                    % label)
+                elif label.startswith("程序复算"):
+                    evidence.append("解析算式程序求值通过"
+                                    "（见题库/复算与实测记录.md）")
+                elif label.startswith("编写验算"):
+                    evidence.append("%s编写时独立验算"
+                                    "（见题库/复算与实测记录.md）" % label)
+                elif label.startswith("疑误回归"):
+                    evidence.append("疑误清单逐条回归通过"
+                                    "（见题库/答案疑误清单.md）")
+            if qid in issue_batches:
+                evidence.append("修正登记见题库/答案疑误清单.md%s节"
+                                % issue_batches[qid])
             review_rows.append({
-                "qid": meta.get("qid", "unknown"), "file": rel,
+                "qid": qid, "file": rel,
                 "question_no": q["no"], "answer": answer,
                 "review_status": status,
                 "review_methods": meta.get("review_methods", ""),
-                "evidence": "；".join(EVIDENCE[m.strip()] for m in
-                    meta.get("review_methods", "").split("、")
-                    if m.strip() in EVIDENCE) or "未核",
+                "review_batch": "、".join(labels),
+                "evidence": "；".join(evidence) or "未核",
                 "review_date": "2026-12-13" if status != "未独立复核" else "unknown"})
     out = {}
     out["all_questions.csv"] = (
@@ -140,7 +229,8 @@ def build_rows():
          "review_status", "review_methods", "level", "cognitive"], all_rows)
     out["answer_review.csv"] = (
         ["qid", "file", "question_no", "answer", "review_status",
-         "review_methods", "evidence", "review_date"], review_rows)
+         "review_methods", "review_batch", "evidence", "review_date"],
+        review_rows)
 
     cov = (ROOT / "题库" / "覆盖对照表.md").read_text(encoding="utf-8")
     syl_rows = []

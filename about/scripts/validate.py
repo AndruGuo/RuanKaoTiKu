@@ -8,8 +8,11 @@
 QID 映射唯一完整（含 source_url/source_title/source_capture_date 格式）、
 about/exports 6 个生成 CSV 与 Markdown 重新生成结果逐字段一致、
 映射语义复核记录 mapping_audit.csv 审计校验（QID/条目真实存在、无重复记录、
-以最新日期判断为准：正确关系仍在映射中、误命中已移除，误命中 reason 必填，
+以最新日期判断为准、同日全量复核优先于抽查/抽样：正确关系仍在映射中、
+误命中已移除，误命中 reason 必填，
 抽查/抽样 scope 的 seed 必填且同批次一致、全量复核 scope 无抽样 seed 可空）、
+答案复核批次追溯（复算记录第 1-24 批清单无占位、并集与独立推导集一致、
+answer_review.csv review_batch 全量非空且与批次清单一致、evidence 写明批次）、
 学习层级 L1-L4 全覆盖、文档统计口径与题库数据一致（等价于 about/scripts/sync_docs.py --check，
 含已知问题/重复题清单/来源与版权台账/覆盖对照表/复算记录，不一致 FAIL，
 改题后先跑 sync_docs）、
@@ -422,10 +425,15 @@ def main():
                                   set()).add(_r["seed"])
             if _qid_ok and _sid_ok and _r["judgment"] in ("正确", "误命中"):
                 _pair = (_r["syllabus_id"], _r["qid"])
+                # 同日判断优先级：未映射补映射全量（后 adjudication）>
+                # 大条目/基本全量 > 抽查/抽样
+                _rank = (3 if _r["scope"].startswith("未映射补映射")
+                         else 2 if "全量" in _r["scope"] else 1)
+                _key2 = (_r["audit_date"], _rank)
                 _cur = _latest.get(_pair)
-                if _cur is None or _r["audit_date"] > _cur[0]:
-                    _latest[_pair] = [_r["audit_date"], {_r["judgment"]}]
-                elif _r["audit_date"] == _cur[0]:
+                if _cur is None or _key2 > _cur[0]:
+                    _latest[_pair] = [_key2, {_r["judgment"]}]
+                elif _key2 == _cur[0]:
                     _cur[1].add(_r["judgment"])
         for (_date, _scope), _ss in sorted(_seeds.items()):
             if len(_ss) > 1:
@@ -433,24 +441,93 @@ def main():
                             % (_date, _scope, sorted(_ss)))
         for (_sid, _qid), (_date, _js) in sorted(_latest.items()):
             if len(_js) > 1:
-                _bad.append("%s/%s 最新日期 %s 判断冲突（正确与误命中并存）"
-                            % (_sid, _qid, _date))
+                _bad.append("%s/%s 最新判断冲突（%s 正确与误命中并存）"
+                            % (_sid, _qid, _date[0]))
             elif _js == {"正确"} and _qid not in _mapped.get(_sid, set()):
                 _bad.append("%s/%s 最新判断为正确（%s）但已不在当前映射中，"
-                            "且无后续误命中记录覆盖" % (_sid, _qid, _date))
+                            "且无后续误命中记录覆盖" % (_sid, _qid, _date[0]))
             elif _js == {"误命中"} and _qid in _mapped.get(_sid, set()):
                 _bad.append("%s/%s 误命中未移除" % (_sid, _qid))
         _cnt = Counter((_r["audit_date"], _r["judgment"]) for _r in _audit)
-        stats["映射复核记录"] = (
-            "%d 题次（2026-12-13 抽查 %d/误命中 %d；2026-12-14 复核 %d/误命中 %d）"
-            % (len(_audit),
-               _cnt[("2026-12-13", "正确")] + _cnt[("2026-12-13", "误命中")],
-               _cnt[("2026-12-13", "误命中")],
-               _cnt[("2026-12-14", "正确")] + _cnt[("2026-12-14", "误命中")],
-               _cnt[("2026-12-14", "误命中")]))
+        _dates = sorted({d for d, _j in _cnt})
+        stats["映射复核记录"] = "%d 题次（%s）" % (
+            len(_audit), "；".join(
+                "%s %d/误命中 %d" % (d, _cnt[(d, "正确")] + _cnt[(d, "误命中")],
+                                      _cnt[(d, "误命中")]) for d in _dates))
+        _rel_total = sum(len(v) for v in _mapped.values())
+        _confirmed = sum(1 for (_sid2, _qid2), (_d2, _js2) in _latest.items()
+                         if _js2 == {"正确"}
+                         and _qid2 in _mapped.get(_sid2, set()))
+        stats["映射审计覆盖"] = (
+            "当前映射 %d 条，最新判断确认正确 %d 条（%.1f%%），"
+            "审计唯一组合 %d" % (_rel_total, _confirmed,
+                                  _confirmed / _rel_total * 100
+                                  if _rel_total else 0, len(_latest)))
         if _bad:
             errors.append("mapping_audit.csv 审计校验失败：%s"
                           % "；".join(_bad[:10]))
+    # 答案复核批次追溯：复算记录 24 批清单与 answer_review.csv 对账
+    _rec = (ROOT / "题库" / "复算与实测记录.md").read_text(encoding="utf-8")
+    _trace_bad = []
+    if "batch, composition" in _rec:
+        _trace_bad.append("复算记录仍有批次清单模板占位")
+    _batch_of = {}
+    for _sec in re.split(r"(?m)^## ", _rec):
+        _m = re.search(r"第\s*(\d+)\s*批", _sec[:80])
+        if _m and "清单（QID" in _sec:
+            _n = int(_m.group(1))
+            _line = next((ln for ln in _sec.splitlines()
+                          if "清单（QID" in ln), "")
+            _qids = re.findall(r"RK-\d{4}", _line)
+            _expect = 30 if _n == 24 else 100
+            if len(_qids) != _expect or len(set(_qids)) != _expect:
+                _trace_bad.append("第%d批清单 %d 题（期望 %d 且不重复）"
+                                  % (_n, len(_qids), _expect))
+            for _qid in _qids:
+                if _qid in _batch_of:
+                    _trace_bad.append("%s 同时出现在第%d批与第%d批清单"
+                                      % (_qid, _batch_of[_qid], _n))
+                _batch_of[_qid] = _n
+    if sorted(_batch_of.values()) and set(_batch_of.values()) != set(range(1, 25)):
+        _trace_bad.append("复核批次清单未覆盖第 1-24 批：%s"
+                          % sorted(set(_batch_of.values())))
+    _qid_text = (ROOT / "题库" / "QID映射表.md").read_text(encoding="utf-8")
+    _independent = {r[0] for r in re.findall(
+        r"^\| (RK-\d{4}) \|[^|]+\| \d+ \| [A-E] \| [a-z_]+ \| "
+        r"(?:\d{4}|unknown) \| (?:上半年|下半年|unknown) \| "
+        r"(?:DUP-\d{3}|—) \| [^|]+ \| ([^|]+) \|", _qid_text, re.M)
+        if "独立推导" in r[1]}
+    if set(_batch_of) != _independent:
+        _trace_bad.append("24 批清单并集 %d 题与独立推导集 %d 题不一致"
+                          "（清单多 %d、缺 %d）"
+                          % (len(_batch_of), len(_independent),
+                             len(set(_batch_of) - _independent),
+                             len(_independent - set(_batch_of))))
+    _rev_path = ROOT / "about" / "exports" / "answer_review.csv"
+    if _rev_path.exists():
+        with open(_rev_path, encoding="utf-8", newline="") as _fh:
+            _rev_rows = list(csv.DictReader(_fh))
+        for _r in _rev_rows:
+            _label = (_r.get("review_batch") or "").strip()
+            if not _label:
+                _trace_bad.append("%s review_batch 为空" % _r["qid"])
+                continue
+            _n = _batch_of.get(_r["qid"])
+            if _n is not None:
+                _want = "独立推导第%d批" % _n
+                if _want not in _label:
+                    _trace_bad.append("%s review_batch「%s」与清单第%d批不一致"
+                                      % (_r["qid"], _label, _n))
+                if _want not in (_r.get("evidence") or ""):
+                    _trace_bad.append("%s evidence 未写明%s"
+                                      % (_r["qid"], _want))
+            if len(_trace_bad) >= 10:
+                break
+    stats["复核批次追溯"] = ("24 批清单并集 %d 题＝独立推导集，"
+                             "review_batch 全量非空" % len(_batch_of)
+                             if not _trace_bad else "FAIL")
+    if _trace_bad:
+        errors.append("复核批次追溯校验失败：%s" % "；".join(_trace_bad[:10]))
     level_dist = Counter()
     for f, q in all_q:
         lvs = re.findall(r"层级:(L[1-4])", q["note"])

@@ -6,6 +6,7 @@
 validate.py，每项都应 FAIL（退出码非 0）；全部检出才 PASS。
 不修改原仓库。无第三方依赖，Python 3.9+。
 """
+import re
 import shutil
 import subprocess
 import sys
@@ -96,9 +97,11 @@ def inject_audit_correct_removed(repo):
     lines = cov.read_text(encoding="utf-8").splitlines()
     for i, line in enumerate(lines):
         if line.startswith("| SYL-01 |"):
-            assert "、RK-0898" in line and "| 35 |" in line
+            m = re.search(r"\| (\d+) \|", line)
+            assert "、RK-0898" in line and m
+            cnt = int(m.group(1))
             lines[i] = line.replace("、RK-0898", "", 1).replace(
-                "| 35 |", "| 34 |", 1)
+                "| %d |" % cnt, "| %d |" % (cnt - 1), 1)
             break
     else:
         raise AssertionError("覆盖对照表无 SYL-01 行")
@@ -110,9 +113,9 @@ def inject_audit_correct_removed(repo):
         fields = list(rows[0].keys())
     for r in rows:
         if r["syllabus_id"] == "SYL-01":
-            assert "RK-0898、" in r["qids"] and r["question_count"] == "35"
+            assert "RK-0898、" in r["qids"]
             r["qids"] = r["qids"].replace("RK-0898、", "", 1)
-            r["question_count"] = "34"
+            r["question_count"] = str(int(r["question_count"]) - 1)
     with open(p, "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
@@ -155,6 +158,30 @@ def inject_audit_placeholder_reason(repo):
     _write_audit(p, fields, rows)
 
 
+def inject_review_batch_empty(repo):
+    import csv
+    p = repo / "about" / "exports" / "answer_review.csv"
+    with open(p, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+        fields = list(rows[0].keys())
+    rows[0]["review_batch"] = ""
+    with open(p, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def inject_batch_list_placeholder(repo):
+    # 第 4 批清单改回模板占位：批次追溯校验应检出
+    p = repo / "题库" / "复算与实测记录.md"
+    t = p.read_text(encoding="utf-8")
+    import re
+    t2, n = re.subn(r"- 清单（QID，反推）：RK-0403、[^\n]*",
+                    "- 选样 QID：batch, composition, qids。", t, count=1)
+    assert n == 1
+    p.write_text(t2, encoding="utf-8")
+
+
 CASES = [
     ("README 总题量减1", inject_readme_total),
     ("all_questions.csv 改一题答案（行数不变）", inject_csv_answer),
@@ -170,6 +197,8 @@ CASES = [
      inject_audit_action_mismatch),
     ("mapping_audit.csv 误命中 reason 改占位表述（未保存）",
      inject_audit_placeholder_reason),
+    ("answer_review.csv review_batch 清空", inject_review_batch_empty),
+    ("复算记录第4批清单改回模板占位", inject_batch_list_placeholder),
 ]
 
 

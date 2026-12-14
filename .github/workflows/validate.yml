@@ -14,3 +14,5 @@ jobs:
         run: python3 about/scripts/validate.py
       - name: 反向测试（注入错误应被检出）
         run: python3 about/scripts/reverse_test.py
+      - name: CQuiz 格式模拟解析
+        run: python3 about/scripts/cquiz_sim.py
